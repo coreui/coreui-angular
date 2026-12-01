@@ -2,6 +2,26 @@
 
 ---
 
+#### `5.7.45` for Angular 22.3.0
+
+- feat(Modal): add the `xxl` size (#354)
+- fix: ignore events replayed after hydration (#355)
+- feat(Table): `stripedColumns` in `ITable` (#356)
+- fix(ButtonClose): name the button Close by default (#357)
+- feat(Tooltip, Popover): `delay` and `animation` (#358)
+- chore(dependencies): update dependencies
+  - `@coreui/coreui` to version 5.10.0
+  - `@napi-rs/canvas` to version 1.2.1
+  - `@types/node` to version 26.6.11
+  - `@vitest/coverage-v8` to version 5.1.2
+  - `@vitest/ui` to version 5.1.2
+  - `chart.js` to version 4.6.2
+  - `eslint` to version 10.16.0
+  - `typescript-eslint` to version 8.74.0
+  - `vitest` to version 5.1.2
+
+---
+
 #### `5.7.44` for Angular 22.3.0
 
 - fix(Dropdown): keep the menu shown when visible flips back before the effect runs (#351)
