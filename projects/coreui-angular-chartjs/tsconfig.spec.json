@@ -10,6 +10,7 @@
   },
   "files": [],
   "include": ["**/*.spec.ts", "**/*.d.ts"],
+  "exclude": ["schematics/**"],
   "angularCompilerOptions": {
     "extendedDiagnostics": {
       "checks": {
