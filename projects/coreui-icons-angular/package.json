@@ -51,7 +51,7 @@
   "schematics": "./schematics/collection.json",
   "scripts": {
     "build": "tsc -p tsconfig.schematics.json",
-    "postbuild": "copyfiles schematics/*/files/** schematics/collection.json ../../dist/coreui-icons-angular/"
+    "postbuild": "copyfiles schematics/*/files/** schematics/collection.json schematics/package.json ../../dist/coreui-icons-angular/ && node ../../dist/coreui-icons-angular/schematics/ng-add/index.js"
   },
   "ng-add": {
     "save": true
