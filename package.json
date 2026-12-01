@@ -67,7 +67,7 @@
     "@angular/compiler-cli": "^22.3.0",
     "@angular/language-service": "^22.3.0",
     "@eslint/js": "^10.0.1",
-    "@napi-rs/canvas": "^1.1.1",
+    "@napi-rs/canvas": "^1.2.0",
     "@types/lodash-es": "^4.17.12",
     "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "^5.1.1",
