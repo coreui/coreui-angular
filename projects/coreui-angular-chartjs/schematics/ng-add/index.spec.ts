@@ -1,7 +1,5 @@
-import { HostTree } from '@angular-devkit/schematics';
-import { SchematicTestRunner, UnitTestTree } from '@angular-devkit/schematics/testing';
-import { fileURLToPath } from 'node:url';
-import { lastValueFrom } from 'rxjs';
+import { HostTree, SchematicContext, TaskConfigurationGenerator } from '@angular-devkit/schematics';
+import { UnitTestTree } from '@angular-devkit/schematics/testing';
 import { describe, expect, it } from 'vitest';
 import * as pkgJson from '../../package.json';
 import collection from '../collection.json';
@@ -10,14 +8,18 @@ import { PackageJson } from './package-config';
 
 const pkg = pkgJson as unknown as PackageJson;
 
-async function runNgAdd(packageJson?: object) {
-  const runner = new SchematicTestRunner(pkg.name, fileURLToPath(new URL('../collection.json', import.meta.url)));
+async function runNgAdd(packageJson?: object | string, logs: string[] = []) {
   const tree = new UnitTestTree(new HostTree());
   if (packageJson) {
-    tree.create('package.json', JSON.stringify(packageJson));
+    tree.create('package.json', typeof packageJson === 'string' ? packageJson : JSON.stringify(packageJson));
   }
-  await lastValueFrom(runner.callRule(ngAdd(), tree));
-  return { dependencies: JSON.parse(tree.readContent('package.json')).dependencies, tasks: runner.tasks };
+  const tasks: string[] = [];
+  const context = {
+    logger: { info: (message: string) => logs.push(message) },
+    addTask: (task: TaskConfigurationGenerator) => tasks.push(task.toConfiguration().name)
+  };
+  await ngAdd()(tree, context as unknown as SchematicContext);
+  return { ...JSON.parse(tree.readContent('package.json')), logs, tasks };
 }
 
 describe('ng-add', () => {
@@ -31,8 +33,12 @@ describe('ng-add', () => {
     await expect(runNgAdd()).rejects.toThrow('@angular/core version not found');
   });
 
-  it('throws when @angular/core is not a dependency', async () => {
-    await expect(runNgAdd({ dependencies: { rxjs: '~7.8.0' } })).rejects.toThrow('@angular/core version not found');
+  it('throws before logging a version when no dependency section has @angular/core', async () => {
+    const logs: string[] = [];
+    await expect(runNgAdd({ dependencies: { rxjs: '~7.8.0' } }, logs)).rejects.toThrow(
+      '@angular/core version not found'
+    );
+    expect(logs.filter((message) => message.startsWith('@angular/core version'))).toEqual([]);
   });
 
   it('adds the library and its dependencies at the versions the library declares', async () => {
@@ -44,6 +50,23 @@ describe('ng-add', () => {
       'lodash-es': pkg.dependencies['lodash-es'],
       [pkg.name]: `~${pkg.version}`
     });
+  });
+
+  it('reads the @angular/core version from devDependencies', async () => {
+    const { dependencies, devDependencies } = await runNgAdd({ devDependencies: { '@angular/core': '^22.1.0' } });
+    expect(dependencies).toStrictEqual({
+      '@coreui/chartjs': pkg.peerDependencies['@coreui/chartjs'],
+      'chart.js': pkg.peerDependencies['chart.js'],
+      'lodash-es': pkg.dependencies['lodash-es'],
+      [pkg.name]: `~${pkg.version}`
+    });
+    expect(devDependencies).toEqual({ '@angular/core': '^22.1.0' });
+  });
+
+  it('throws when @angular/core is only in peerDependencies', async () => {
+    await expect(runNgAdd({ peerDependencies: { '@angular/core': '^22.1.0' } })).rejects.toThrow(
+      '@angular/core version not found'
+    );
   });
 
   it('replaces older versions of the library and its dependencies', async () => {
@@ -64,8 +87,24 @@ describe('ng-add', () => {
     });
   });
 
+  it('updates the library and its dependencies in the section that already lists them', async () => {
+    const { dependencies, devDependencies } = await runNgAdd({
+      dependencies: { '@angular/core': '^22.1.0' },
+      devDependencies: { 'chart.js': '^3.0.0', [pkg.name]: '~4.0.0' }
+    });
+    expect(devDependencies).toEqual({ 'chart.js': pkg.peerDependencies['chart.js'], [pkg.name]: `~${pkg.version}` });
+    expect(Object.keys(dependencies).filter((name) => name in devDependencies)).toEqual([]);
+  });
+
+  it('reads a package.json saved with a byte order mark', async () => {
+    const { dependencies } = await runNgAdd(
+      `\uFEFF${JSON.stringify({ dependencies: { '@angular/core': '^22.1.0' } })}`
+    );
+    expect(dependencies['chart.js']).toBe(pkg.peerDependencies['chart.js']);
+  });
+
   it('schedules a package install', async () => {
     const { tasks } = await runNgAdd({ dependencies: { '@angular/core': '^22.1.0' } });
-    expect(tasks.map((task) => task.name)).toEqual(['node-package']);
+    expect(tasks).toEqual(['node-package']);
   });
 });

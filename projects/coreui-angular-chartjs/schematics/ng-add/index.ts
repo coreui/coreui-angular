@@ -1,7 +1,7 @@
 import { Rule, SchematicContext, SchematicsException, Tree } from '@angular-devkit/schematics';
 import { NodePackageInstallTask } from '@angular-devkit/schematics/tasks';
-import { addPackageJsonDependency, NodeDependency, NodeDependencyType } from '@schematics/angular/utility/dependencies';
-import { getPackageVersionFromPackageJson, PackageJson } from './package-config';
+import { NodeDependency, NodeDependencyType } from '@schematics/angular/utility/dependencies';
+import { addProjectDependency, getProjectDependency, PackageJson } from './package-config';
 import * as pkgJson from '../../package.json';
 
 export function ngAdd(): Rule {
@@ -11,11 +11,11 @@ export function ngAdd(): Rule {
     context.logger.info(``);
     context.logger.info(`Installing ${pkg.name} dependencies...`);
 
-    const ngCoreVersionTag = getPackageVersionFromPackageJson(tree, '@angular/core');
-    context.logger.info(`@angular/core version ${ngCoreVersionTag}`);
+    const ngCoreVersionTag = getProjectDependency(tree, '@angular/core')?.version;
     if (!ngCoreVersionTag) {
       throw new SchematicsException('@angular/core version not found');
     }
+    context.logger.info(`@angular/core version ${ngCoreVersionTag}`);
 
     const libraryDeps: NodeDependency[] = [
       {
@@ -39,8 +39,9 @@ export function ngAdd(): Rule {
     ];
 
     libraryDeps.forEach((dep) => {
-      addPackageJsonDependency(tree, dep);
-      context.logger.info(`Added dependency: ${dep.name}@${dep.version}`);
+      if (addProjectDependency(tree, dep)) {
+        context.logger.info(`Added dependency: ${dep.name}@${dep.version}`);
+      }
     });
 
     const library: NodeDependency = {
@@ -50,7 +51,7 @@ export function ngAdd(): Rule {
       overwrite: true
     };
 
-    addPackageJsonDependency(tree, library);
+    addProjectDependency(tree, library);
     context.logger.info(`Installing ${library.name}@${library.version}`);
     context.addTask(new NodePackageInstallTask());
 
