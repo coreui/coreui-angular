@@ -84,7 +84,7 @@ export class DropdownMenuDirective implements OnInit, AfterContentInit {
   readonly dataPopper = computed(() => (this.#dropdownService.popper() ? null : 'static'));
 
   onKeyDown($event: KeyboardEvent): void {
-    if (!this.visible() || isReplayedEvent($event) || isEditableTarget($event.target)) {
+    if (!this.visible() || $event.defaultPrevented || isReplayedEvent($event) || isEditableTarget($event.target)) {
       return;
     }
     if ($event.code === 'ArrowDown' || ($event.code === 'Space' && !this.#clicksOnSpace($event.target))) {
