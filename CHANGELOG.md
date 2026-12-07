@@ -2,6 +2,30 @@
 
 ---
 
+#### `5.7.46` for Angular 22.3.2
+
+- fix(Dropdown): menu leaves keys whose default a widget inside it prevented (#364)
+- fix(schematics): load `ng-add` when the package is already installed (#362)
+- fix(schematics): `ng-add` reads Angular from `devDependencies` too (#363)
+- test(schematics): cover `ng-add` of the three packages (#361)
+- chore(dependencies): update to Angular 22.3.2
+  - `@angular/aria` to version 22.3.2
+  - `@angular/cdk` to version 22.3.2
+  - `@angular/common` to version 22.3.2
+  - `@angular/compiler` to version 22.3.2
+  - `@angular/compiler-cli` to version 22.3.2
+  - `@angular/core` to version 22.3.2
+  - `@angular/forms` to version 22.3.2
+  - `@angular/language-service` to version 22.3.2
+  - `@angular/localize` to version 22.3.2
+  - `@angular/platform-browser` to version 22.3.2
+  - `@angular/router` to version 22.3.2
+  - `chart.js` to version 4.6.3
+  - `npm` to version 11.21.3
+  - `prettier` to version 3.10.2
+
+---
+
 #### `5.7.45` for Angular 22.3.0
 
 - feat(Modal): add the `xxl` size (#354)
