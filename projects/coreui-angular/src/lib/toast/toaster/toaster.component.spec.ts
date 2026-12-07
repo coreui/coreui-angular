@@ -87,6 +87,51 @@ describe('ToasterComponent dynamic toasts', () => {
     expect(closed.hostView.destroyed).toBe(true);
     expect(kept.hostView.destroyed).toBe(false);
     expect(kept.instance.visible).toBe(true);
+    expect(toaster.toastsDynamic.map((toastRef) => [closed, kept].indexOf(toastRef))).toEqual([1]);
+  });
+
+  it('should drop a dynamic toast the page destroys from toastsDynamic', async () => {
+    const first = toaster.addToast(ToastComponent, { delay: 0 });
+    const middle = toaster.addToast(ToastComponent, { delay: 0 });
+    const last = toaster.addToast(ToastComponent, { delay: 0 });
+    await fixture.whenStable();
+
+    middle.destroy();
+
+    expect(toaster.toastsDynamic.map((toastRef) => [first, middle, last].indexOf(toastRef))).toEqual([0, 2]);
+  });
+
+  it('should let a loop over toastsDynamic destroy every dynamic toast', async () => {
+    const toasts = [0, 1, 2].map(() => toaster.addToast(ToastComponent, { delay: 0 }));
+    await fixture.whenStable();
+
+    toaster.toastsDynamic.forEach((toastRef) => toastRef.destroy());
+
+    expect(toasts.map((toastRef) => toastRef.hostView.destroyed)).toEqual([true, true, true]);
+    expect(toaster.toastsDynamic).toHaveLength(0);
+  });
+
+  it('should empty toastsDynamic when the toaster is destroyed', async () => {
+    toaster.addToast(ToastComponent, { delay: 0 });
+    toaster.addToast(ToastComponent, { delay: 0 });
+    await fixture.whenStable();
+
+    fixture.destroy();
+
+    expect(toaster.toastsDynamic).toHaveLength(0);
+  });
+
+  it('should keep numbering dynamic toasts after one is destroyed', async () => {
+    const first = toaster.addToast(ToastComponent, { delay: 0 });
+    await fixture.whenStable();
+    first.destroy();
+
+    const second = toaster.addToast(ToastComponent, { delay: 0 });
+    const third = toaster.addToast(ToastComponent, { delay: 0 });
+    await fixture.whenStable();
+
+    expect(second.instance.index()).toBe(1);
+    expect(third.instance.index()).toBe(2);
   });
 });
 
