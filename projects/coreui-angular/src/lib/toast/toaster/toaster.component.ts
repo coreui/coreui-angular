@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   Component,
   ComponentRef,
   computed,
@@ -8,7 +9,6 @@ import {
   inject,
   Injector,
   input,
-  MAX_ANIMATION_TIMEOUT,
   NgModuleRef,
   viewChild,
   ViewContainerRef
@@ -59,7 +59,6 @@ export type TToasterPlacement =
 export class ToasterComponent {
   readonly #toasterService = inject(ToasterService);
   readonly #destroyRef = inject(DestroyRef);
-  readonly #maxAnimationTimeout = inject(MAX_ANIMATION_TIMEOUT);
 
   placements = Object.values(ToasterPlacement);
 
@@ -153,9 +152,7 @@ export class ToasterComponent {
     this.toastsDynamic?.forEach((item) => {
       if (state.toast?.dynamic() && item.instance === state.toast) {
         item.setInput('visible', false);
-        setTimeout(() => {
-          item?.destroy();
-        }, this.#maxAnimationTimeout);
+        afterNextRender(() => item.destroy(), { injector: item.injector });
       }
     });
     this.contentToasts()?.forEach((item) => {

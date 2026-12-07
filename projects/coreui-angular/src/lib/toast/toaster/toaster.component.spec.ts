@@ -1,5 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component, ComponentRef, forwardRef, MAX_ANIMATION_TIMEOUT, OnInit, signal, viewChild } from '@angular/core';
+import {
+  ApplicationRef,
+  Component,
+  ComponentRef,
+  ErrorHandler,
+  forwardRef,
+  OnInit,
+  signal,
+  viewChild
+} from '@angular/core';
 import { By } from '@angular/platform-browser';
 
 import { ToasterComponent } from './toaster.component';
@@ -54,9 +63,6 @@ describe('ToasterComponent dynamic toasts', () => {
   let toaster: ToasterComponent;
 
   beforeEach(async () => {
-    TestBed.configureTestingModule({
-      providers: [{ provide: MAX_ANIMATION_TIMEOUT, useValue: 0 }]
-    });
     fixture = TestBed.createComponent(ToasterComponent);
     fixture.componentRef.setInput('placement', 'bottom-start');
     await fixture.whenStable();
@@ -77,19 +83,32 @@ describe('ToasterComponent dynamic toasts', () => {
     expect(fixture.nativeElement.querySelectorAll('c-toast').length).toBe(2);
   });
 
-  it('should hide a dynamic toast on close and destroy it after the animation timeout', async () => {
+  it('should hide a dynamic toast on close and destroy it after the next render', async () => {
     const toastRef = toaster.addToast(ToastComponent, { delay: 0 });
     await fixture.whenStable();
     const visibleChange = vi.fn();
     toastRef.instance.visibleChange.subscribe(visibleChange);
 
     toastRef.instance.onClose();
+    expect(toastRef.hostView.destroyed).toBe(false);
     await fixture.whenStable();
+
     expect(toastRef.instance.visible).toBe(false);
     expect(visibleChange).toHaveBeenCalledWith(false);
-
-    await new Promise((resolve) => setTimeout(resolve));
     expect(toastRef.hostView.destroyed).toBe(true);
+  });
+
+  it('should emit visibleChange before it destroys a closed dynamic toast', async () => {
+    const toastRef = toaster.addToast(ToastComponent, { delay: 0 });
+    const events: string[] = [];
+    toastRef.instance.visibleChange.subscribe((visible: boolean) => events.push(`visible ${visible}`));
+    toastRef.onDestroy(() => events.push('destroyed'));
+    await fixture.whenStable();
+
+    toastRef.instance.onClose();
+    await fixture.whenStable();
+
+    expect(events).toEqual(['visible true', 'visible false', 'destroyed']);
   });
 
   it('should emit visibleChange once per change when the close button hides a dynamic toast', async () => {
@@ -100,7 +119,6 @@ describe('ToasterComponent dynamic toasts', () => {
 
     toastRef.location.nativeElement.querySelector('button').click();
     await fixture.whenStable();
-    await new Promise((resolve) => setTimeout(resolve));
 
     expect(emitted).toEqual([true, false]);
     expect(toastRef.instance.emitted).toEqual([true, false]);
@@ -127,10 +145,9 @@ describe('ToasterComponent dynamic toasts', () => {
     toastRef.instance.onClose();
     toastRef.instance.onClose();
     await fixture.whenStable();
-    expect(toastRef.hostView.destroyed).toBe(false);
+    expect(toastRef.hostView.destroyed).toBe(true);
     toastRef.instance.onClose();
     await fixture.whenStable();
-    await new Promise((resolve) => setTimeout(resolve));
 
     expect(emitted).toEqual([true, false]);
   });
@@ -142,7 +159,6 @@ describe('ToasterComponent dynamic toasts', () => {
 
     toastRef.instance.onClose();
     await fixture.whenStable();
-    await new Promise((resolve) => setTimeout(resolve));
 
     expect(emitted).toEqual([]);
   });
@@ -153,7 +169,7 @@ describe('ToasterComponent dynamic toasts', () => {
     await fixture.whenStable();
 
     fixture.debugElement.injector.get(ToasterService).setState({ show: false, toast: closed.instance });
-    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
 
     expect(closed.hostView.destroyed).toBe(true);
     expect(kept.hostView.destroyed).toBe(false);
@@ -190,6 +206,33 @@ describe('ToasterComponent dynamic toasts', () => {
     fixture.destroy();
 
     expect(toaster.toastsDynamic).toHaveLength(0);
+  });
+
+  it('should drop the pending destroy of a closed toast when the toaster is destroyed first', async () => {
+    const toastRef = toaster.addToast(ToastComponent, { delay: 0 });
+    await fixture.whenStable();
+    const destroy = vi.spyOn(toastRef, 'destroy');
+    const handleError = vi.spyOn(TestBed.inject(ErrorHandler), 'handleError');
+
+    toastRef.instance.onClose();
+    fixture.destroy();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(toastRef.hostView.destroyed).toBe(true);
+    expect(destroy.mock.calls.length).toBe(0);
+    expect(handleError.mock.calls.length).toBe(0);
+  });
+
+  it('should drop the pending destroy of a closed toast the page destroys first', async () => {
+    const toastRef = toaster.addToast(ToastComponent, { delay: 0 });
+    await fixture.whenStable();
+    const destroy = vi.spyOn(toastRef, 'destroy');
+
+    toastRef.instance.onClose();
+    toastRef.destroy();
+    await fixture.whenStable();
+
+    expect(destroy.mock.calls.length).toBe(1);
   });
 
   it('should keep numbering dynamic toasts after one is destroyed', async () => {
@@ -290,16 +333,9 @@ class ClosingOnInitComponent implements OnInit {
 }
 
 describe('ToasterComponent state subscription', () => {
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [{ provide: MAX_ANIMATION_TIMEOUT, useValue: 0 }]
-    });
-  });
-
   it('should remove a dynamic toast closed before the toaster initialises', async () => {
     const fixture = TestBed.createComponent(ClosingOnInitComponent);
     await fixture.whenStable();
-    await new Promise((resolve) => setTimeout(resolve));
 
     expect(fixture.componentInstance.toastRef?.hostView.destroyed).toBe(true);
   });
