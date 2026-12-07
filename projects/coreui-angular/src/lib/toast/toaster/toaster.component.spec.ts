@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component, ComponentRef, MAX_ANIMATION_TIMEOUT, OnInit, signal, viewChild } from '@angular/core';
+import { Component, ComponentRef, forwardRef, MAX_ANIMATION_TIMEOUT, OnInit, signal, viewChild } from '@angular/core';
 import { By } from '@angular/platform-browser';
 
 import { ToasterComponent } from './toaster.component';
@@ -7,6 +7,7 @@ import { ToasterHostDirective } from './toaster-host.directive';
 import { ToasterService } from './toaster.service';
 import { ToastComponent } from '../toast/toast.component';
 import { ToastCloseDirective } from '../toast-close.directive';
+import { ToastHeaderComponent } from '../toast-header/toast-header.component';
 
 describe('ToasterComponent', () => {
   let component: ToasterComponent;
@@ -32,6 +33,21 @@ describe('ToasterComponent', () => {
     expect(fixture.nativeElement.classList.contains('toast-container')).toBe(true);
   });
 });
+
+@Component({
+  selector: 'c-recording-toast',
+  template: '<c-toast-header />',
+  imports: [ToastHeaderComponent],
+  providers: [{ provide: ToastComponent, useExisting: forwardRef(() => RecordingToastComponent) }]
+})
+class RecordingToastComponent extends ToastComponent {
+  readonly emitted: boolean[] = [];
+
+  constructor() {
+    super();
+    this.visibleChange.subscribe((visible) => this.emitted.push(visible));
+  }
+}
 
 describe('ToasterComponent dynamic toasts', () => {
   let fixture: ComponentFixture<ToasterComponent>;
@@ -74,6 +90,61 @@ describe('ToasterComponent dynamic toasts', () => {
 
     await new Promise((resolve) => setTimeout(resolve));
     expect(toastRef.hostView.destroyed).toBe(true);
+  });
+
+  it('should emit visibleChange once per change when the close button hides a dynamic toast', async () => {
+    const toastRef = toaster.addToast(RecordingToastComponent, { delay: 0 });
+    const emitted: boolean[] = [];
+    toastRef.instance.visibleChange.subscribe((visible: boolean) => emitted.push(visible));
+    await fixture.whenStable();
+
+    toastRef.location.nativeElement.querySelector('button').click();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(emitted).toEqual([true, false]);
+    expect(toastRef.instance.emitted).toEqual([true, false]);
+  });
+
+  it('should emit visibleChange once per change when a dynamic toast hides after its delay', async () => {
+    const toastRef = toaster.addToast(ToastComponent, { delay: 30 });
+    const emitted: boolean[] = [];
+    toastRef.instance.visibleChange.subscribe((visible: boolean) => emitted.push(visible));
+    await fixture.whenStable();
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await fixture.whenStable();
+
+    expect(emitted).toEqual([true, false]);
+  });
+
+  it('should emit visibleChange once when a dynamic toast is closed again', async () => {
+    const toastRef = toaster.addToast(ToastComponent, { delay: 0 });
+    const emitted: boolean[] = [];
+    toastRef.instance.visibleChange.subscribe((visible: boolean) => emitted.push(visible));
+    await fixture.whenStable();
+
+    toastRef.instance.onClose();
+    toastRef.instance.onClose();
+    await fixture.whenStable();
+    expect(toastRef.hostView.destroyed).toBe(false);
+    toastRef.instance.onClose();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(emitted).toEqual([true, false]);
+  });
+
+  it('should not emit visibleChange for a dynamic toast closed before it renders', async () => {
+    const toastRef = toaster.addToast(ToastComponent, { delay: 0 });
+    const emitted: boolean[] = [];
+    toastRef.instance.visibleChange.subscribe((visible: boolean) => emitted.push(visible));
+
+    toastRef.instance.onClose();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(emitted).toEqual([]);
   });
 
   it('should leave other dynamic toasts on close', async () => {
@@ -138,7 +209,7 @@ describe('ToasterComponent dynamic toasts', () => {
 @Component({
   template: `
     <c-toaster>
-      <c-toast #toast [visible]="visible()" [delay]="delay()">
+      <c-toast #toast [visible]="visible()" [delay]="delay()" (visibleChange)="emitted.push($event)">
         <button [cToastClose]="toast" id="close">Close</button>
       </c-toast>
     </c-toaster>
@@ -147,6 +218,7 @@ describe('ToasterComponent dynamic toasts', () => {
 })
 class DeclaredToastComponent {
   readonly delay = signal(0);
+  readonly emitted: boolean[] = [];
   readonly visible = signal(true);
   readonly toast = viewChild.required(ToastComponent);
 }
@@ -172,6 +244,13 @@ describe('ToasterComponent declared toasts', () => {
 
     expect(toast.visible).toBe(false);
     expect(fixture.debugElement.query(By.directive(ToastComponent)).nativeElement.inert).toBe(true);
+  });
+
+  it('should emit visibleChange once per change for a toast declared in the template', async () => {
+    fixture.nativeElement.querySelector('#close').click();
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.emitted).toEqual([true, false]);
   });
 
   it('should hide a toast after its delay and not while hovered', async () => {

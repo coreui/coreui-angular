@@ -145,7 +145,6 @@ export class ToasterComponent {
     componentRef.setInput('dynamic', true);
     componentRef.setInput('index', index);
     componentRef.setInput('visible', true);
-    componentRef.instance['visibleChange']?.emit(true);
     componentRef.changeDetectorRef?.markForCheck();
     return componentRef;
   }
@@ -154,7 +153,6 @@ export class ToasterComponent {
     this.toastsDynamic?.forEach((item) => {
       if (state.toast?.dynamic() && item.instance === state.toast) {
         item.setInput('visible', false);
-        item.instance['visibleChange'].emit(false);
         setTimeout(() => {
           item?.destroy();
         }, this.#maxAnimationTimeout);
