@@ -62,7 +62,13 @@ export class ToasterComponent {
   readonly #maxAnimationTimeout = inject(MAX_ANIMATION_TIMEOUT);
 
   placements = Object.values(ToasterPlacement);
+
+  /**
+   * Dynamic toasts created by `addToast` and not destroyed yet.
+   * Destroying a toast replaces the array, so a loop over it can destroy every toast.
+   */
   toastsDynamic: ComponentRef<any>[] = [];
+  #nextIndex = 0;
 
   /**
    * Toaster placement
@@ -124,7 +130,10 @@ export class ToasterComponent {
   ): ComponentRef<any> {
     const componentRef: ComponentRef<any> = this.toasterHost().viewContainerRef.createComponent(toast, options);
     this.toastsDynamic.push(componentRef);
-    const index = this.toastsDynamic.indexOf(componentRef);
+    componentRef.onDestroy(() => {
+      this.toastsDynamic = this.toastsDynamic.filter((ref) => ref !== componentRef);
+    });
+    const index = this.#nextIndex++;
     for (const [key, value] of Object.entries(props)) {
       try {
         componentRef.setInput(key, value);
