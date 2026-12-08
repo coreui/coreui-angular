@@ -34,7 +34,6 @@ describe('SidebarNavLinkComponent', () => {
     };
     fixture.componentRef.setInput('item', item);
 
-    // router.initialNavigation();
     await fixture.whenStable();
   });
 

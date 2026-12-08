@@ -204,7 +204,6 @@ export class SidebarComponent implements OnChanges, OnDestroy, OnInit {
       [`sidebar-${colorScheme}`]: !!colorScheme,
       [`sidebar-${size}`]: !!size,
       show: visible,
-      // show: visible && this.#onMobile, //todo: check
       hide: !visible
     };
   });

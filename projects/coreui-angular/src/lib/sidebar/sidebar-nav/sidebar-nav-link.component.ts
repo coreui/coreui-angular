@@ -6,7 +6,6 @@ import { Observable, Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 
 import { IconDirective } from '@coreui/icons-angular';
-// import {SidebarService} from '../sidebar.service';
 import { HtmlAttributesDirective } from '../../shared';
 import { SidebarNavHelper } from './sidebar-nav.service';
 import { INavData } from './sidebar-nav';
@@ -120,13 +119,4 @@ export class SidebarNavLinkComponent implements OnInit, OnDestroy {
   linkClicked(): void {
     this.linkClick?.emit();
   }
-
-  // public hideMobile() {
-  //   // todo: proper scrollIntoView() after NavigationEnd
-  //   setTimeout(() => {
-  //     console.log('scroll')
-  //     this.hostElement.nativeElement.scrollIntoView();
-  //   }, 1000)
-  //   this.sidebarService.toggle({open: false, breakpoint: ''});
-  // }
 }

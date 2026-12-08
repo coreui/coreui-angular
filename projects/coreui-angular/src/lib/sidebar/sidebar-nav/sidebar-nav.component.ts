@@ -90,7 +90,7 @@ export class SidebarNavGroupComponent implements OnInit, OnDestroy {
    * - `path`: on an active route change only
    * - `close`: when another group is clicked
    * - `none`: never, the group stays open — it stops reacting to the route altogether,
-   *   so a matching route neither opens it on init nor on a later navigation
+   *   so a matching route neither opens it on init nor on a later navigation.
    *
    * A route matches a group when it falls under the `url` of the group (a root `url` only on the root route), or when
    * a link inside the group is active by its own `routerLinkActiveOptions`; disabled and external links do not count.
@@ -287,7 +287,7 @@ export class SidebarNavComponent implements OnChanges {
    * - `path`: on an active route change only
    * - `close`: when another group is clicked
    * - `none`: never, the group stays open — it stops reacting to the route altogether,
-   *   so a matching route neither opens it on init nor on a later navigation
+   *   so a matching route neither opens it on init nor on a later navigation.
    *
    * A route matches a group when it falls under the `url` of the group (a root `url` only on the root route), or when
    * a link inside the group is active by its own `routerLinkActiveOptions`; disabled and external links do not count.
@@ -333,11 +333,6 @@ export class SidebarNavComponent implements OnChanges {
       this.#navGroupService.openOnActive.set(openOnActive);
     });
   });
-
-  // @HostBinding('class.nav-group-items')
-  // get sidebarNavGroupItemsClass(): boolean {
-  //   return !!this.groupItems;
-  // }
 
   readonly navItemsArray = signal<INavData[]>([]);
 
