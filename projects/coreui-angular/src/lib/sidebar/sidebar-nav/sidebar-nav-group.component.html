@@ -1,5 +1,6 @@
 @let grpItem = item();
 <a
+  #toggle
   (click)="toggleGroup($event)"
   [aria-expanded]="!!open()"
   [cHtmlAttr]="$safeNavigationMigration(grpItem?.attributes)"
@@ -13,6 +14,7 @@
   }
 </a>
 <c-sidebar-nav
+  #items
   (collapseChange)="onCollapseChange($event)"
   [compact]="compact()"
   [dropdownMode]="dropdownMode()"
