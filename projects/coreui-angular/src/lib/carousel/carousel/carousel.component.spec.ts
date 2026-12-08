@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { expect, vi } from 'vitest';
+import { expect, onTestFinished, vi } from 'vitest';
 
 import { CarouselComponent } from './carousel.component';
 import { CarouselService } from '../carousel.service';
@@ -71,25 +71,28 @@ describe('CarouselComponent', () => {
 
 @Component({
   template: `
-    <c-carousel
-      [activeIndex]="activeIndex()"
-      [interval]="interval()"
-      [touch]="touch()"
-      [wrap]="wrap()"
-      (itemChange)="changes.push($event)"
-    >
-      <c-carousel-indicators />
-      <c-carousel-inner>
-        <c-carousel-item>A</c-carousel-item>
-        <c-carousel-item>B</c-carousel-item>
-        <c-carousel-item>C</c-carousel-item>
-      </c-carousel-inner>
-    </c-carousel>
+    <div [attr.dir]="dir()">
+      <c-carousel
+        [activeIndex]="activeIndex()"
+        [interval]="interval()"
+        [touch]="touch()"
+        [wrap]="wrap()"
+        (itemChange)="changes.push($event)"
+      >
+        <c-carousel-indicators />
+        <c-carousel-inner>
+          <c-carousel-item>A</c-carousel-item>
+          <c-carousel-item>B</c-carousel-item>
+          <c-carousel-item>C</c-carousel-item>
+        </c-carousel-inner>
+      </c-carousel>
+    </div>
   `,
   imports: [CarouselComponent, CarouselIndicatorsComponent, CarouselInnerComponent, CarouselItemComponent]
 })
 class CarouselHostComponent {
   readonly activeIndex = signal(0);
+  readonly dir = signal<string | null>(null);
   readonly interval = signal(-1);
   readonly touch = signal(true);
   readonly wrap = signal(true);
@@ -258,6 +261,44 @@ describe('CarouselComponent with items', () => {
     expect(fixture.componentInstance.changes).toEqual([]);
   });
 
+  it('should drop a gesture once a second finger moves with it, also from outside the carousel', async () => {
+    await render();
+    Object.defineProperty(carousel, 'clientWidth', { configurable: true, value: 400 });
+
+    for (const [from, to] of [
+      [300, 100],
+      [100, 300]
+    ]) {
+      touch('touchstart', from);
+      touch('touchmove', to, [to, 600]);
+      touch('touchend', to, [600]);
+      await fixture.whenStable();
+      expect(fixture.componentInstance.changes).toEqual([]);
+    }
+
+    await swipe(300, 100);
+    expect(fixture.componentInstance.changes).toEqual([1]);
+  });
+
+  it('should end a gesture on touchcancel', async () => {
+    await render();
+    Object.defineProperty(carousel, 'clientWidth', { configurable: true, value: 400 });
+
+    for (const [from, to] of [
+      [300, 100],
+      [100, 300]
+    ]) {
+      touch('touchstart', from);
+      touch('touchcancel', to, []);
+      touch('touchend', to);
+      await fixture.whenStable();
+      expect(fixture.componentInstance.changes).toEqual([]);
+    }
+
+    await swipe(300, 100);
+    expect(fixture.componentInstance.changes).toEqual([1]);
+  });
+
   it('should ignore a swipe while an item animates or with touch off', async () => {
     await render();
     service.animating.set(true);
@@ -268,6 +309,92 @@ describe('CarouselComponent with items', () => {
     await swipe(300, 100);
     expect(fixture.componentInstance.changes).toEqual([]);
   });
+
+  it('should follow touch switched off and on after the first render', async () => {
+    await render();
+    Object.defineProperty(carousel, 'clientWidth', { configurable: true, value: 400 });
+    fixture.componentInstance.touch.set(false);
+    await fixture.whenStable();
+    await swipe(300, 100);
+    expect(fixture.componentInstance.changes).toEqual([]);
+
+    fixture.componentInstance.touch.set(true);
+    await fixture.whenStable();
+    await swipe(300, 100);
+    expect(fixture.componentInstance.changes).toEqual([1]);
+
+    await render((host) => host.touch.set(false));
+    Object.defineProperty(carousel, 'clientWidth', { configurable: true, value: 400 });
+    fixture.componentInstance.touch.set(true);
+    await fixture.whenStable();
+    await swipe(100, 300);
+    expect(fixture.componentInstance.changes).toEqual([2]);
+
+    fixture.componentInstance.touch.set(false);
+    await fixture.whenStable();
+    await swipe(100, 300);
+    expect(fixture.componentInstance.changes).toEqual([2]);
+  });
+
+  it('should read touch when the gesture ends', async () => {
+    await render();
+    Object.defineProperty(carousel, 'clientWidth', { configurable: true, value: 400 });
+
+    touch('touchstart', 300);
+    fixture.componentInstance.touch.set(false);
+    await fixture.whenStable();
+    touch('touchmove', 100);
+    touch('touchend', 100);
+    await fixture.whenStable();
+    expect(fixture.componentInstance.changes).toEqual([]);
+
+    touch('touchstart', 100);
+    fixture.componentInstance.touch.set(true);
+    await fixture.whenStable();
+    touch('touchmove', 300);
+    touch('touchend', 300);
+    await fixture.whenStable();
+    expect(fixture.componentInstance.changes).toEqual([2]);
+  });
+
+  it('should stop swiping once destroyed', async () => {
+    await render();
+    Object.defineProperty(carousel, 'clientWidth', { configurable: true, value: 400 });
+    fixture.destroy();
+
+    touch('touchstart', 300);
+    touch('touchmove', 100);
+    touch('touchend', 100);
+    expect(service.state.activeItemIndex).toBe(0);
+  });
+
+  it('should listen to touch events passively', async () => {
+    const addEventListener = vi.spyOn(EventTarget.prototype, 'addEventListener');
+    onTestFinished(() => addEventListener.mockRestore());
+    await render();
+
+    touch('touchstart', 300);
+    const listeners = addEventListener.mock.calls.filter(
+      ([type], index) => addEventListener.mock.contexts[index] === carousel && type.startsWith('touch')
+    );
+    touch('touchend', 300);
+
+    expect(listeners.map(([type]) => type).sort()).toEqual(['touchcancel', 'touchend', 'touchmove', 'touchstart']);
+    expect(listeners.every(([, , options]) => typeof options === 'object' && options?.passive === true)).toBe(true);
+  });
+
+  for (const dir of ['ltr', 'rtl']) {
+    it(`should go to the next item on a swipe to the left and back on a swipe to the right in ${dir}`, async () => {
+      document.documentElement.dir = dir;
+      onTestFinished(() => document.documentElement.removeAttribute('dir'));
+      await render((host) => host.dir.set(dir));
+      Object.defineProperty(carousel, 'clientWidth', { configurable: true, value: 400 });
+
+      await swipe(300, 100);
+      await swipe(100, 300);
+      expect(fixture.componentInstance.changes).toEqual([1, 0]);
+    });
+  }
 
   it('should go to the item of a clicked indicator', async () => {
     await render();
