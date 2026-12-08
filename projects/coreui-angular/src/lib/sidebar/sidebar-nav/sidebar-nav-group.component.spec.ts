@@ -133,6 +133,10 @@ describe('SidebarNavGroupComponent', () => {
     expect(displayOnCollapsing).toBe('block');
   });
 
+  it('should not make its items a navigation landmark', () => {
+    expect(fixture.nativeElement.querySelector('c-sidebar-nav').getAttribute('role')).toBeNull();
+  });
+
   it('should hide the font icon of the toggle from assistive technologies', () => {
     const icon = fixture.nativeElement.querySelector('.nav-group-toggle .nav-icon');
     expect(icon.getAttribute('aria-hidden')).toBe('true');
