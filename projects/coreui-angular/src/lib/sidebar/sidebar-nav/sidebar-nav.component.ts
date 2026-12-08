@@ -334,11 +334,6 @@ export class SidebarNavComponent implements OnChanges {
     });
   });
 
-  // @HostBinding('class.nav-group-items')
-  // get sidebarNavGroupItemsClass(): boolean {
-  //   return !!this.groupItems;
-  // }
-
   readonly navItemsArray = signal<INavData[]>([]);
 
   public ngOnChanges(changes: SimpleChanges): void {
