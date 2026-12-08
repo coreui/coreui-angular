@@ -8,6 +8,7 @@ import { map } from 'rxjs/operators';
 
 import { SidebarComponent } from './sidebar.component';
 import { ISidebarAction, SidebarService } from '../sidebar.service';
+import { SidebarModule } from '../sidebar.module';
 import { SidebarNavComponent } from '../sidebar-nav/sidebar-nav.component';
 
 describe('SidebarComponent', () => {
@@ -373,6 +374,12 @@ class MobileSidebarPairComponent {
   readonly unfoldable = signal(false);
 }
 
+@Component({
+  template: '<c-sidebar id="module" />',
+  imports: [SidebarModule]
+})
+class ModuleSidebarComponent {}
+
 describe('SidebarComponent on mobile', () => {
   let fixture: ComponentFixture<MobileSidebarComponent>;
   let layout: Subject<boolean>;
@@ -438,6 +445,25 @@ describe('SidebarComponent on mobile', () => {
     backdrop?.click();
     await fixture.whenStable();
     expect(element.classList.contains('hide')).toBe(true);
+    expect(document.querySelector('.sidebar-backdrop')).toBeNull();
+  });
+
+  it('should hide on a backdrop click a sidebar of a component that imports SidebarModule', async () => {
+    const moduleFixture = TestBed.createComponent(ModuleSidebarComponent);
+    await moduleFixture.whenStable();
+    const moduleSidebar = moduleFixture.debugElement.query(By.directive(SidebarComponent));
+    expect(moduleSidebar.injector.get(SidebarService)).toBe(TestBed.inject(SidebarService));
+
+    layout.next(true);
+    await moduleFixture.whenStable();
+    TestBed.inject(SidebarService).toggle({ toggle: 'visible', id: 'module' });
+    await moduleFixture.whenStable();
+    const backdrop = document.querySelector<HTMLElement>('.sidebar-backdrop');
+    expect(backdrop?.classList.contains('show')).toBe(true);
+
+    backdrop?.click();
+    await moduleFixture.whenStable();
+    expect(moduleSidebar.nativeElement.classList.contains('hide')).toBe(true);
     expect(document.querySelector('.sidebar-backdrop')).toBeNull();
   });
 
