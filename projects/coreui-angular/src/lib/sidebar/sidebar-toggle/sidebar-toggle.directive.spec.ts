@@ -57,8 +57,6 @@ describe('SidebarToggleDirective', () => {
     expect(toggleSpy).toHaveBeenCalledWith({ toggle: 'visible', id: '' });
   });
 
-  // ...existing code...
-
   it('should toggle sidebar with unfoldable toggle', () => {
     const toggleSpy = vi.spyOn(sidebarService, 'toggle');
     const button = debugElements[2].nativeElement;
