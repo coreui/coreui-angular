@@ -80,6 +80,19 @@ describe('SidebarNavGroupComponent', () => {
     expect(nav.style.display).toBe('block');
   });
 
+  it('should expose the expanded state on its toggle', async () => {
+    const toggler: HTMLElement = fixture.nativeElement.querySelector('.nav-group-toggle');
+    expect(toggler.getAttribute('aria-expanded')).toBe('false');
+
+    toggler.click();
+    await fixture.whenStable();
+    expect(toggler.getAttribute('aria-expanded')).toBe('true');
+
+    toggler.click();
+    await fixture.whenStable();
+    expect(toggler.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('should ignore a toggle click replayed after hydration', async () => {
     const open = component.open();
     const toggle = vi.spyOn(TestBed.inject(SidebarNavGroupService), 'toggle');
@@ -208,6 +221,16 @@ describe('SidebarNavGroupComponent dropdownMode', () => {
     await router.navigate(['/charts']);
     await fixture.whenStable();
     expect(component.open()).toBe(false);
+  });
+
+  it('should expose a state set by the route on its toggle', async () => {
+    await createGroup('path');
+    const toggler: HTMLElement = fixture.nativeElement.querySelector('.nav-group-toggle');
+    expect(toggler.getAttribute('aria-expanded')).toBe('true');
+
+    await router.navigate(['/charts']);
+    await fixture.whenStable();
+    expect(toggler.getAttribute('aria-expanded')).toBe('false');
   });
 });
 
