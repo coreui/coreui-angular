@@ -22,6 +22,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { skipWhile } from 'rxjs';
 
 import { Colors } from '../../coreui.types';
+import { afterTransitions } from '../../shared/transition.utils';
 import { ToasterService } from '../toaster/toaster.service';
 import { TToasterPlacement } from '../toaster/toaster.component';
 import { ToastContentComponent } from './toast-content.component';
@@ -256,5 +257,6 @@ export class ToastComponent implements OnInit, OnDestroy {
     this.#visible.set(false);
     // component is destroyed already, remove the class
     this.renderer.removeClass(this.hostElement.nativeElement, 'show');
+    afterTransitions(this.hostElement.nativeElement).then(() => $event.animationComplete());
   }
 }
