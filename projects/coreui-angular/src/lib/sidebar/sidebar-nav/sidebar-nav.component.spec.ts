@@ -67,6 +67,18 @@ describe('SidebarNavComponent', () => {
     expect(fixture.nativeElement.classList.contains('nav-group-items')).toBe(true);
   });
 
+  it('should take its role from the role input, but have none as a group item list', async () => {
+    expect(fixture.nativeElement.getAttribute('role')).toBe('navigation');
+
+    fixture.componentRef.setInput('role', 'region');
+    await fixture.whenStable();
+    expect(fixture.nativeElement.getAttribute('role')).toBe('region');
+
+    fixture.componentRef.setInput('groupItems', true);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.getAttribute('role')).toBeNull();
+  });
+
   it('should compact the whole nav', async () => {
     fixture.componentRef.setInput('compact', true);
     await fixture.whenStable();

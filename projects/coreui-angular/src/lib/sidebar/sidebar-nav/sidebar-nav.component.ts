@@ -276,7 +276,7 @@ export class SidebarNavGroupComponent implements OnInit, OnDestroy {
   ],
   host: {
     '[class]': 'hostClasses()',
-    '[attr.role]': 'role()'
+    '[attr.role]': 'groupItems() ? null : role()'
   },
   providers: [NavGroupService, SidebarNavGroupService]
 })
@@ -318,7 +318,7 @@ export class SidebarNavComponent implements OnChanges {
    */
   readonly compact = input<boolean, unknown>(undefined, { transform: booleanAttribute });
   /**
-   * Default role for sidebar nav.
+   * Default role for sidebar nav. A nested group's item list (`groupItems`) has no role.
    * @returns string
    * @default 'navigation'
    */
