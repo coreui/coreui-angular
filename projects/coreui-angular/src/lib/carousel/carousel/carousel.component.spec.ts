@@ -1,8 +1,10 @@
-import { Component, signal } from '@angular/core';
+import { Component, PLATFORM_ID, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { take } from 'rxjs';
 import { expect, onTestFinished, vi } from 'vitest';
 
+import { IntersectionService } from '../../services';
 import { CarouselComponent } from './carousel.component';
 import { CarouselService } from '../carousel.service';
 import { CarouselIndicatorsComponent } from '../carousel-indicators/carousel-indicators.component';
@@ -105,6 +107,12 @@ describe('CarouselComponent with items', () => {
   let service: CarouselService;
   let items: CarouselItemComponent[];
   let intersect: IntersectionObserverCallback;
+  let observers: {
+    callback: IntersectionObserverCallback;
+    options?: IntersectionObserverInit;
+    observe: ReturnType<typeof vi.fn>;
+    disconnect: ReturnType<typeof vi.fn>;
+  }[];
 
   const render = async (setup: (host: CarouselHostComponent) => void = () => undefined) => {
     fixture = TestBed.createComponent(CarouselHostComponent);
@@ -141,13 +149,18 @@ describe('CarouselComponent with items', () => {
   };
 
   beforeEach(() => {
+    observers = [];
     (globalThis as any).IntersectionObserver = class IntersectionObserver {
-      constructor(callback: IntersectionObserverCallback) {
-        intersect = callback;
-      }
       observe = vi.fn();
       unobserve = vi.fn();
       disconnect = vi.fn();
+      constructor(
+        public callback: IntersectionObserverCallback,
+        public options?: IntersectionObserverInit
+      ) {
+        intersect = callback;
+        observers.push(this);
+      }
     };
   });
 
@@ -172,15 +185,59 @@ describe('CarouselComponent with items', () => {
 
   it('should pause cycling out of the viewport and resume in it', async () => {
     await render((host) => host.interval.set(20));
+    const carouselComponent: CarouselComponent = fixture.debugElement.query(
+      By.directive(CarouselComponent)
+    ).componentInstance;
     intersect([{ isIntersecting: false }] as IntersectionObserverEntry[], {} as IntersectionObserver);
+    expect(carouselComponent.visible).toBe(false);
     const paused = fixture.componentInstance.changes.length;
     await wait(80);
     expect(fixture.componentInstance.changes.length).toBe(paused);
 
     intersect([{ isIntersecting: true }] as IntersectionObserverEntry[], {} as IntersectionObserver);
+    expect(carouselComponent.visible).toBe(true);
     await vi.waitFor(() => expect(fixture.componentInstance.changes.length).toBeGreaterThan(paused), {
       timeout: 3000
     });
+  });
+
+  it('should observe the carousel with one IntersectionObserver and the default options', async () => {
+    await render();
+    expect(observers.map(({ options }) => options)).toEqual([{ root: null, rootMargin: '0px', threshold: 0.2 }]);
+    expect(observers.map(({ observe }) => observe.mock.calls)).toEqual([[[carousel]]]);
+  });
+
+  it('should disconnect its IntersectionObserver once destroyed', async () => {
+    await render();
+    expect(observers.length).toBeGreaterThan(0);
+    expect(observers.some(({ disconnect }) => disconnect.mock.calls.length > 0)).toBe(false);
+
+    fixture.destroy();
+    expect(observers.every(({ disconnect }) => disconnect.mock.calls.length > 0)).toBe(true);
+  });
+
+  it('should leave no carousel element in the IntersectionService and not use its old API', async () => {
+    const intersectionService = TestBed.inject(IntersectionService);
+    const createIntersectionObserver = vi.spyOn(intersectionService, 'createIntersectionObserver');
+    const unobserve = vi.spyOn(intersectionService, 'unobserve');
+    await render();
+    for (const { callback } of observers) {
+      callback([{ isIntersecting: true }] as IntersectionObserverEntry[], {} as IntersectionObserver);
+    }
+    fixture.destroy();
+
+    let replayed: { hostElement?: unknown } | undefined;
+    intersectionService.intersecting$.pipe(take(1)).subscribe((value) => (replayed = value));
+    expect(replayed?.hostElement).toBeUndefined();
+    expect(intersectionService.hostElementRefs.size).toBe(0);
+    expect(createIntersectionObserver).not.toHaveBeenCalled();
+    expect(unobserve).not.toHaveBeenCalled();
+  });
+
+  it('should create no IntersectionObserver on the server', async () => {
+    TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: 'server' }] });
+    await render();
+    expect(observers).toEqual([]);
   });
 
   it('should swipe to the next and the previous item past 30% of its width', async () => {

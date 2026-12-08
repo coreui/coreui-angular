@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, fromEvent, merge } from 'rxjs';
-import { filter, finalize, map, switchMap, take, takeUntil } from 'rxjs/operators';
+import { filter, map, switchMap, take, takeUntil } from 'rxjs/operators';
 
 import { IListenersConfig, IntersectionService, ListenersService } from '../../services';
 
@@ -143,8 +143,6 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   ngOnDestroy(): void {
     this.resetTimer();
     this.clearListeners();
-    // Ensure IntersectionObserver is cleaned up
-    this.#intersectionService?.unobserve(this.#hostElement);
   }
 
   ngAfterContentInit(): void {
@@ -220,18 +218,12 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   private intersectionServiceSubscribe(): void {
-    this.#intersectionService.createIntersectionObserver(this.#hostElement);
-    this.#intersectionService.intersecting$
-      .pipe(
-        filter((next) => next.hostElement === this.#hostElement),
-        finalize(() => {
-          this.#intersectionService?.unobserve(this.#hostElement);
-        }),
-        takeUntilDestroyed(this.#destroyRef)
-      )
-      .subscribe((next) => {
-        this.visible = next.isIntersecting;
-        next.isIntersecting ? this.setTimer() : this.resetTimer();
+    this.#intersectionService
+      .observe(this.#hostElement)
+      .pipe(takeUntilDestroyed(this.#destroyRef))
+      .subscribe((isIntersecting) => {
+        this.visible = isIntersecting;
+        isIntersecting ? this.setTimer() : this.resetTimer();
       });
   }
 

@@ -16,6 +16,10 @@ export class IntersectionService implements OnDestroy {
   platformId = inject(PLATFORM_ID);
 
   readonly #intersecting: BehaviorSubject<any> = new BehaviorSubject({ isIntersecting: false });
+  /**
+   * Reports of `createIntersectionObserver` for every element. A new subscriber gets the last one.
+   * @deprecated 5.7.47. Use `observe(hostElement)` instead.
+   */
   readonly intersecting$ = this.#intersecting.asObservable();
 
   private defaultObserverOptions: IIntersectionObserverInit = {
@@ -24,8 +28,16 @@ export class IntersectionService implements OnDestroy {
     threshold: 0.2
   };
 
+  /**
+   * Observers created by `createIntersectionObserver`, by element.
+   * @deprecated 5.7.47. No replacement. `observe(hostElement)` keeps no registry.
+   */
   hostElementRefs: Map<ElementRef, IntersectionObserver | null> = new Map();
 
+  /**
+   * Observes the element and reports to `intersecting$`.
+   * @deprecated 5.7.47. Use `observe(hostElement)` instead.
+   */
   createIntersectionObserver(hostElement: ElementRef, observerOptions = this.defaultObserverOptions) {
 
     if (isPlatformServer(this.platformId)) {
@@ -69,6 +81,10 @@ export class IntersectionService implements OnDestroy {
     });
   }
 
+  /**
+   * Stops the observer that `createIntersectionObserver` created for the element.
+   * @deprecated 5.7.47. Unsubscribe from `observe(hostElement)` instead.
+   */
   unobserve(elementRef: ElementRef) {
     this.hostElementRefs.get(elementRef)?.unobserve(elementRef.nativeElement);
     this.hostElementRefs.set(elementRef, null);
