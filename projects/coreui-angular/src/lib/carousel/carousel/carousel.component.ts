@@ -13,8 +13,8 @@ import {
   output
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, fromEvent, Subscription } from 'rxjs';
-import { filter, finalize, map, switchMap, take } from 'rxjs/operators';
+import { EMPTY, fromEvent, merge } from 'rxjs';
+import { filter, finalize, map, switchMap, take, takeUntil } from 'rxjs/operators';
 
 import { IListenersConfig, IntersectionService, ListenersService } from '../../services';
 
@@ -134,7 +134,6 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
 
   private timerId: ReturnType<typeof setTimeout> | undefined;
   private activeItemInterval = 0;
-  private swipeSubscription?: Subscription;
   readonly #destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
@@ -144,7 +143,6 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   ngOnDestroy(): void {
     this.resetTimer();
     this.clearListeners();
-    this.swipeSubscribe(false);
     // Ensure IntersectionObserver is cleaned up
     this.#intersectionService?.unobserve(this.#hostElement);
   }
@@ -237,35 +235,39 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
       });
   }
 
-  private swipeSubscribe(subscribe: boolean = true): void {
-    if (this.touch() && subscribe) {
-      const carouselElement = this.#hostElement.nativeElement;
-      const touchStart$ = fromEvent<TouchEvent>(carouselElement, 'touchstart');
-      const touchEnd$ = fromEvent<TouchEvent>(carouselElement, 'touchend');
-      this.swipeSubscription = touchStart$
-        .pipe(
-          switchMap((touchstart) =>
-            touchstart.touches?.length > 1
-              ? EMPTY
-              : touchEnd$.pipe(
-                  take(1),
-                  map((touchend) => [touchstart, touchend] as const)
-                )
-          ),
-          takeUntilDestroyed(this.#destroyRef)
-        )
-        .subscribe(([touchstart, touchend]) => {
-          if (this.#carouselService.animating()) {
-            return;
-          }
-          const distanceX = touchstart.touches?.[0]?.clientX - touchend.changedTouches?.[0]?.clientX || 0;
-          if (Math.abs(distanceX) > 0.3 * carouselElement.clientWidth) {
-            const nextIndex = this.#carouselService.direction(distanceX > 0 ? 'next' : 'prev');
-            this.#carouselService.state = { activeItemIndex: nextIndex };
-          }
-        });
-    } else {
-      this.swipeSubscription?.unsubscribe();
-    }
+  private swipeSubscribe(): void {
+    const carouselElement = this.#hostElement.nativeElement;
+    const options = { passive: true };
+    const touchStart$ = fromEvent<TouchEvent>(carouselElement, 'touchstart', options);
+    const touchEnd$ = fromEvent<TouchEvent>(carouselElement, 'touchend', options);
+    const gestureCancel$ = merge(
+      fromEvent<TouchEvent>(carouselElement, 'touchcancel', options),
+      fromEvent<TouchEvent>(carouselElement, 'touchmove', options).pipe(
+        filter((touchmove) => touchmove.touches?.length > 1)
+      )
+    );
+    touchStart$
+      .pipe(
+        switchMap((touchstart) =>
+          touchstart.touches?.length > 1
+            ? EMPTY
+            : touchEnd$.pipe(
+                take(1),
+                map((touchend) => [touchstart, touchend] as const),
+                takeUntil(gestureCancel$)
+              )
+        ),
+        takeUntilDestroyed(this.#destroyRef)
+      )
+      .subscribe(([touchstart, touchend]) => {
+        if (!this.touch() || this.#carouselService.animating()) {
+          return;
+        }
+        const distanceX = touchstart.touches?.[0]?.clientX - touchend.changedTouches?.[0]?.clientX || 0;
+        if (Math.abs(distanceX) > 0.3 * carouselElement.clientWidth) {
+          const nextIndex = this.#carouselService.direction(distanceX > 0 ? 'next' : 'prev');
+          this.#carouselService.state = { activeItemIndex: nextIndex };
+        }
+      });
   }
 }
