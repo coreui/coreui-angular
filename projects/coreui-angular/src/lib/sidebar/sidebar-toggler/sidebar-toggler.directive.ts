@@ -7,6 +7,7 @@ import { SidebarToggleDirective } from '../sidebar-toggle/sidebar-toggle.directi
   host: {
     '[attr.role]': 'role()',
     class: 'sidebar-toggler',
+    'aria-label': 'Toggle sidebar',
     '[style]': 'getStyles'
   }
 })
