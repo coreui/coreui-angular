@@ -134,15 +134,11 @@ describe('SidebarBackdropService', () => {
   it('should remove click listener when clearBackdrop is called', () => {
     const toggleSpy = vi.spyOn(sidebarService, 'toggle');
     service.setBackdrop(mockSidebar as SidebarComponent);
+    const backdrop = document.querySelector('.sidebar-backdrop') as HTMLElement;
     service.clearBackdrop();
 
-    // Try to dispatch event on removed backdrop - should not throw
-    expect(() => {
-      const backdrop = document.querySelector('.sidebar-backdrop');
-      backdrop?.dispatchEvent(new MouseEvent('click'));
-    }).not.toThrow();
+    backdrop.dispatchEvent(new MouseEvent('click'));
 
-    // Toggle should not be called since backdrop and listener are gone
     expect(toggleSpy).not.toHaveBeenCalled();
   });
 });

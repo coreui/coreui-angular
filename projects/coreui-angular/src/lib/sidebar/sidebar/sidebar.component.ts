@@ -221,6 +221,7 @@ export class SidebarComponent implements OnChanges, OnDestroy, OnInit {
     if (this.state().mobile && this.state().visible) {
       this.#backdropService.clearBackdrop();
     }
+    this.#sidebarService.release(this);
   }
 
   ngOnChanges(changes: SimpleChanges<SidebarComponent>): void {
