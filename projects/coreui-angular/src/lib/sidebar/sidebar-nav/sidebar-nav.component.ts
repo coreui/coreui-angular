@@ -14,7 +14,8 @@ import {
   Renderer2,
   signal,
   SimpleChanges,
-  untracked
+  untracked,
+  viewChild
 } from '@angular/core';
 import {
   ActivatedRoute,
@@ -123,6 +124,8 @@ export class SidebarNavGroupComponent implements OnInit, OnDestroy {
   readonly open = signal<boolean | undefined>(undefined);
   readonly navItems = computed(() => [...(this.item()?.children ?? [])]);
   readonly display = signal<string | null>(null);
+  private readonly toggleRef = viewChild<ElementRef<HTMLElement>>('toggle');
+  private readonly itemsRef = viewChild('items', { read: ElementRef });
   #itemMatched = false;
 
   readonly #itemEffect = effect(() => {
@@ -222,7 +225,18 @@ export class SidebarNavGroupComponent implements OnInit, OnDestroy {
       // the group drops `show` in the same pass, hiding the nav before cCollapse can measure it
       this.display.set('block');
     }
+    if (this.open() && !open) {
+      this.#moveFocusToToggle();
+    }
     this.open.set(open);
+  }
+
+  #moveFocusToToggle(): void {
+    const items: HTMLElement | undefined = this.itemsRef()?.nativeElement;
+    const active = (items?.getRootNode?.() as Document | ShadowRoot | undefined)?.activeElement;
+    if (active && items?.contains(active)) {
+      this.toggleRef()?.nativeElement.focus();
+    }
   }
 
   toggleGroup($event: any): void {

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ViewEncapsulation } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
@@ -231,6 +231,129 @@ describe('SidebarNavGroupComponent dropdownMode', () => {
     await router.navigate(['/charts']);
     await fixture.whenStable();
     expect(toggler.getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+@Component({
+  template: '<c-sidebar-nav-group [item]="item" />',
+  imports: [SidebarNavGroupComponent],
+  encapsulation: ViewEncapsulation.ShadowDom
+})
+class ShadowGroupHostComponent {
+  readonly item: INavData = { name: 'Base', url: '/base', children: [{ name: 'Accordion', url: '/base/accordion' }] };
+}
+
+describe('SidebarNavGroupComponent focus', () => {
+  let fixture: ComponentFixture<SidebarNavGroupComponent>;
+  let router: Router;
+
+  const item: INavData = {
+    name: 'Base',
+    url: '/base',
+    children: [
+      { name: 'Accordion', url: '/base/accordion' },
+      { name: 'Inner', url: '/base/inner', children: [{ name: 'Leaf', url: '/base/inner/leaf' }] }
+    ]
+  };
+
+  const toggler = (): HTMLElement => fixture.nativeElement.querySelector(':scope > .nav-group-toggle');
+  const link = (url: string): HTMLElement => fixture.nativeElement.querySelector(`a[href="${url}"]`);
+
+  async function createGroupAt(url: string): Promise<void> {
+    await router.navigateByUrl(url);
+    fixture = TestBed.createComponent(SidebarNavGroupComponent);
+    fixture.componentRef.setInput('item', item);
+    await fixture.whenStable();
+  }
+
+  async function navigate(url: string): Promise<void> {
+    await router.navigateByUrl(url);
+    await fixture.whenStable();
+  }
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [SidebarNavGroupComponent],
+      providers: [
+        provideRouter([
+          { path: 'base', children: [{ path: '**', children: [] }] },
+          { path: 'charts', children: [] }
+        ]),
+        SidebarNavGroupService
+      ]
+    }).compileComponents();
+    router = TestBed.inject(Router);
+  });
+
+  it('should move focus to its toggle when a navigation closes it with focus inside', async () => {
+    await createGroupAt('/base/accordion');
+    link('/base/accordion').focus();
+    expect(document.activeElement).toBe(link('/base/accordion'));
+
+    await navigate('/charts');
+    expect(fixture.componentInstance.open()).toBe(false);
+    expect(document.activeElement).toBe(toggler());
+  });
+
+  it('should move focus to the toggle of the outermost group a navigation closes', async () => {
+    await createGroupAt('/base/inner/leaf');
+    link('/base/inner/leaf').focus();
+
+    await navigate('/charts');
+    expect(document.activeElement).toBe(toggler());
+  });
+
+  it('should move focus to its toggle inside a shadow root', async () => {
+    await router.navigateByUrl('/base/accordion');
+    const host = TestBed.createComponent(ShadowGroupHostComponent);
+    await host.whenStable();
+    const root = host.nativeElement.shadowRoot as ShadowRoot;
+    (root.querySelector('a[href="/base/accordion"]') as HTMLElement).focus();
+
+    await router.navigateByUrl('/charts');
+    await host.whenStable();
+    expect(root.activeElement).toBe(root.querySelector('c-sidebar-nav-group > .nav-group-toggle'));
+  });
+
+  it('should leave focus outside the group where it is when a navigation closes it', async () => {
+    await createGroupAt('/base/accordion');
+    const button = document.createElement('button');
+    document.body.append(button);
+    try {
+      button.focus();
+
+      await navigate('/charts');
+      expect(document.activeElement).toBe(button);
+    } finally {
+      button.remove();
+    }
+  });
+
+  it('should not take focus from the page when a navigation closes it', async () => {
+    await createGroupAt('/base/accordion');
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.activeElement).toBe(document.body);
+
+    await navigate('/charts');
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('should close without a focus check where the DOM has no getRootNode, as on the server', async () => {
+    await createGroupAt('/base/accordion');
+    Object.defineProperty(fixture.nativeElement.querySelector('c-sidebar-nav'), 'getRootNode', { value: undefined });
+
+    await navigate('/charts');
+    expect(fixture.componentInstance.open()).toBe(false);
+  });
+
+  it('should keep focus on its toggle when the user closes it', async () => {
+    await createGroupAt('/base/accordion');
+    toggler().focus();
+    toggler().click();
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.open()).toBe(false);
+    expect(document.activeElement).toBe(toggler());
   });
 });
 
