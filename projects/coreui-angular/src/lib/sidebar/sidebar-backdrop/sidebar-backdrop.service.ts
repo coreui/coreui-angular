@@ -11,9 +11,7 @@ export class SidebarBackdropService {
 
   #backdrop!: HTMLElement;
   renderer!: Renderer2;
-  #clickListener = (): void => {
-    /* empty */
-  };
+  #clickListener?: () => void;
 
   setBackdrop(sidebar: SidebarComponent): void {
     const backdrop = this.#document.getElementsByClassName('sidebar-backdrop');
@@ -36,7 +34,8 @@ export class SidebarBackdropService {
 
   clearBackdrop(): void {
     if (this.#backdrop) {
-      this.#clickListener();
+      this.#clickListener?.();
+      this.#clickListener = undefined;
       this.renderer.removeChild(this.#document.body, this.#backdrop);
       // @ts-ignore
       this.#backdrop = undefined;

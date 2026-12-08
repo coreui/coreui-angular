@@ -287,6 +287,71 @@ describe('SidebarComponent without id', () => {
 
 @Component({
   template: `
+    <c-sidebar id="start" />
+    @if (shown()) {
+      <c-sidebar id="end" />
+    }
+  `,
+  imports: [SidebarComponent]
+})
+class RemovableSidebarComponent {
+  readonly shown = signal(true);
+}
+
+describe('SidebarComponent destroyed', () => {
+  let fixture: ComponentFixture<RemovableSidebarComponent>;
+  let service: SidebarService;
+
+  const sidebarRefs = () => fixture.debugElement.queryAll(By.directive(SidebarComponent));
+
+  const replay = (): ISidebarAction => {
+    let action: ISidebarAction = {};
+    service.sidebarState$.subscribe((value) => (action = value)).unsubscribe();
+    return action;
+  };
+
+  const render = async (shown: boolean) => {
+    fixture.componentInstance.shown.set(shown);
+    await fixture.whenStable();
+  };
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(RemovableSidebarComponent);
+    await fixture.whenStable();
+    service = TestBed.inject(SidebarService);
+  });
+
+  it('should not replay a destroyed sidebar to a later subscriber', async () => {
+    expect(replay().sidebar).toBe(sidebarRefs()[1].componentInstance);
+
+    await render(false);
+    expect(replay()).toEqual({});
+  });
+
+  it('should keep replaying a live sidebar after another sidebar is destroyed', async () => {
+    const start: SidebarComponent = sidebarRefs()[0].componentInstance;
+    service.toggle({ toggle: 'visible', sidebar: start });
+    await fixture.whenStable();
+
+    await render(false);
+    expect(replay().sidebar).toBe(start);
+  });
+
+  it('should keep a sidebar recreated with the same id closed after a toggle by id', async () => {
+    service.toggle({ toggle: 'visible', id: 'end' });
+    await fixture.whenStable();
+    expect(sidebarRefs()[1].nativeElement.classList.contains('show')).toBe(true);
+
+    await render(false);
+    await render(true);
+    const [, end] = sidebarRefs();
+    expect(end.nativeElement.classList.contains('hide')).toBe(true);
+    expect(end.componentInstance.sidebarState.visible).toBe(false);
+  });
+});
+
+@Component({
+  template: `
     <c-sidebar visible>
       <c-sidebar-nav [navItems]="navItems" />
     </c-sidebar>

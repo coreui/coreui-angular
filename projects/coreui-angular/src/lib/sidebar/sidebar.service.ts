@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 
 import { SidebarComponent } from './sidebar/sidebar.component';
 
@@ -17,10 +17,23 @@ export interface ISidebarAction {
   providedIn: 'root'
 })
 export class SidebarService {
-  readonly #sidebarState = new BehaviorSubject<ISidebarAction>({});
-  readonly sidebarState$ = this.#sidebarState.asObservable();
+  readonly #actions = new Subject<ISidebarAction>();
+  #lastAction: ISidebarAction = {};
+
+  readonly sidebarState$ = new Observable<ISidebarAction>((subscriber) => {
+    this.#actions.subscribe(subscriber);
+    subscriber.next(this.#lastAction);
+  });
 
   toggle(action: ISidebarAction): void {
-    this.#sidebarState.next(action);
+    this.#lastAction = action;
+    this.#actions.next(action);
+  }
+
+  /** @internal */
+  release(sidebar: SidebarComponent): void {
+    if (this.#lastAction.sidebar === sidebar) {
+      this.#lastAction = {};
+    }
   }
 }
