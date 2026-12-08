@@ -1,7 +1,6 @@
 import { NgModule } from '@angular/core';
 
 import { SidebarComponent } from './sidebar/sidebar.component';
-import { SidebarService } from './sidebar.service';
 import { SidebarBrandComponent } from './sidebar-brand/sidebar-brand.component';
 import { SidebarToggleDirective } from './sidebar-toggle/sidebar-toggle.directive';
 import { SidebarTogglerDirective } from './sidebar-toggler/sidebar-toggler.directive';
@@ -53,10 +52,6 @@ import {
     SidebarHeaderComponent,
     SidebarFooterComponent
   ],
-  providers: [
-    SidebarService,
-    SidebarNavHelper,
-    SidebarNavGroupService
-  ]
+  providers: [SidebarNavHelper, SidebarNavGroupService]
 })
 export class SidebarModule {}
