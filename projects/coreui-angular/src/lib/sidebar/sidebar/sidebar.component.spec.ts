@@ -1,15 +1,33 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, signal } from '@angular/core';
+import { Component, effect, inject, signal, Type, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { Subject } from 'rxjs';
+import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { map } from 'rxjs/operators';
 
+import { BackdropService } from '../../backdrop/backdrop.service';
 import { SidebarComponent } from './sidebar.component';
 import { ISidebarAction, SidebarService } from '../sidebar.service';
 import { SidebarModule } from '../sidebar.module';
 import { SidebarNavComponent } from '../sidebar-nav/sidebar-nav.component';
+
+const nextTask = () => new Promise((resolve) => setTimeout(resolve));
+
+const backdrops = () => document.querySelectorAll<HTMLElement>('.sidebar-backdrop');
+
+const provideLayout = (layout: Observable<boolean>) => ({
+  provide: BreakpointObserver,
+  useValue: {
+    observe: (queries: string[]) =>
+      layout.pipe(
+        map((matches) => ({
+          matches,
+          breakpoints: Object.fromEntries(queries.map((query) => [query, matches]))
+        }))
+      )
+  }
+});
 
 describe('SidebarComponent', () => {
   let component: SidebarComponent;
@@ -51,16 +69,6 @@ describe('SidebarComponent', () => {
     await fixture.whenStable();
     expect(fixture.nativeElement.classList.contains('show')).toBe(true);
     expect(component.sidebarState.visible).toBe(true);
-  });
-
-  it('should clear the backdrop when a visible mobile sidebar is destroyed', async () => {
-    component.sidebarState = { mobile: true, visible: true };
-    await fixture.whenStable();
-    expect(document.querySelector('.sidebar-backdrop')).not.toBeNull();
-
-    fixture.destroy();
-
-    expect(document.querySelector('.sidebar-backdrop')).toBeNull();
   });
 });
 
@@ -386,34 +394,25 @@ describe('SidebarComponent on mobile', () => {
   let sidebar: SidebarComponent;
   let element: HTMLElement;
 
+  const settle = async (target: ComponentFixture<unknown> = fixture) => {
+    await target.whenStable();
+    await nextTask();
+  };
+
   const setMobile = async (mobile: boolean) => {
     layout.next(mobile);
-    await fixture.whenStable();
+    await settle();
   };
 
   const toggleVisible = async () => {
     TestBed.inject(SidebarService).toggle({ toggle: 'visible', sidebar });
-    await fixture.whenStable();
+    await settle();
   };
 
   beforeEach(async () => {
     layout = new Subject<boolean>();
     TestBed.configureTestingModule({
-      providers: [
-        provideRouter([{ path: '**', children: [] }]),
-        {
-          provide: BreakpointObserver,
-          useValue: {
-            observe: (queries: string[]) =>
-              layout.pipe(
-                map((matches) => ({
-                  matches,
-                  breakpoints: Object.fromEntries(queries.map((query) => [query, matches]))
-                }))
-              )
-          }
-        }
-      ]
+      providers: [provideRouter([{ path: '**', children: [] }]), provideLayout(layout)]
     });
     fixture = TestBed.createComponent(MobileSidebarComponent);
     await fixture.whenStable();
@@ -422,7 +421,7 @@ describe('SidebarComponent on mobile', () => {
     element = sidebarRef.nativeElement;
   });
 
-  it('should hide on mobile and restore its initial visibility on desktop', async () => {
+  it('should hide on mobile and restore its visibility from before mobile on desktop', async () => {
     expect(element.classList.contains('show')).toBe(true);
 
     await setMobile(true);
@@ -439,13 +438,13 @@ describe('SidebarComponent on mobile', () => {
   it('should show a backdrop on mobile that hides the sidebar on click', async () => {
     await setMobile(true);
     await toggleVisible();
-    const backdrop = document.querySelector<HTMLElement>('.sidebar-backdrop');
+    const backdrop = backdrops()[0];
     expect(backdrop?.classList.contains('show')).toBe(true);
 
     backdrop?.click();
-    await fixture.whenStable();
+    await settle();
     expect(element.classList.contains('hide')).toBe(true);
-    expect(document.querySelector('.sidebar-backdrop')).toBeNull();
+    expect(backdrops().length).toBe(0);
   });
 
   it('should hide on a backdrop click a sidebar of a component that imports SidebarModule', async () => {
@@ -455,25 +454,50 @@ describe('SidebarComponent on mobile', () => {
     expect(moduleSidebar.injector.get(SidebarService)).toBe(TestBed.inject(SidebarService));
 
     layout.next(true);
-    await moduleFixture.whenStable();
+    await settle(moduleFixture);
     TestBed.inject(SidebarService).toggle({ toggle: 'visible', id: 'module' });
-    await moduleFixture.whenStable();
-    const backdrop = document.querySelector<HTMLElement>('.sidebar-backdrop');
+    await settle(moduleFixture);
+    const backdrop = backdrops()[0];
     expect(backdrop?.classList.contains('show')).toBe(true);
 
     backdrop?.click();
-    await moduleFixture.whenStable();
+    await settle(moduleFixture);
     expect(moduleSidebar.nativeElement.classList.contains('hide')).toBe(true);
-    expect(document.querySelector('.sidebar-backdrop')).toBeNull();
+    expect(backdrops().length).toBe(0);
   });
 
   it('should remove the backdrop when the layout changes to desktop', async () => {
     await setMobile(true);
     await toggleVisible();
-    expect(document.querySelector('.sidebar-backdrop')).not.toBeNull();
+    expect(backdrops().length).toBe(1);
 
     await setMobile(false);
-    expect(document.querySelector('.sidebar-backdrop')).toBeNull();
+    expect(backdrops().length).toBe(0);
+  });
+
+  it('should clear the backdrop when a visible mobile sidebar is destroyed', async () => {
+    await setMobile(true);
+    await toggleVisible();
+    const backdrop = backdrops()[0];
+    expect(backdrop?.isConnected).toBe(true);
+
+    fixture.destroy();
+    await nextTask();
+    expect(backdrop?.isConnected).toBe(false);
+  });
+
+  it('should close on a backdrop click and stop listening once closed', async () => {
+    await setMobile(true);
+    await toggleVisible();
+    const backdrop = backdrops()[0];
+    const toggle = vi.spyOn(TestBed.inject(SidebarService), 'toggle');
+
+    backdrop.click();
+    const calls = toggle.mock.calls.length;
+    await settle();
+    toggle.mockClear();
+    backdrop.dispatchEvent(new MouseEvent('click'));
+    expect([calls, toggle.mock.calls.length, element.classList.contains('hide')]).toEqual([1, 0, true]);
   });
 
   it('should keep the backdrop of an open sidebar when a closed sidebar changes', async () => {
@@ -481,12 +505,12 @@ describe('SidebarComponent on mobile', () => {
     await pair.whenStable();
     await setMobile(true);
     TestBed.inject(SidebarService).toggle({ toggle: 'visible', id: 'main' });
-    await pair.whenStable();
-    expect(document.querySelector('.sidebar-backdrop')).not.toBeNull();
+    await settle(pair);
+    expect(backdrops().length).toBe(1);
 
     pair.componentInstance.unfoldable.set(true);
-    await pair.whenStable();
-    expect(document.querySelector('.sidebar-backdrop')).not.toBeNull();
+    await settle(pair);
+    expect(backdrops().length).toBe(1);
   });
 
   it('should hide after a nav link click on mobile only', async () => {
@@ -501,5 +525,616 @@ describe('SidebarComponent on mobile', () => {
     link().click();
     await fixture.whenStable();
     expect(element.classList.contains('hide')).toBe(true);
+  });
+});
+
+@Component({
+  template: `
+    <c-sidebar
+      id="s1"
+      [narrow]="narrow()"
+      [overlaid]="overlaid()"
+      [unfoldable]="unfoldable()"
+      [visible]="visible()"
+      (visibleChange)="onVisibleChange($event)"
+    />
+  `,
+  imports: [SidebarComponent]
+})
+class ControlledSidebarComponent {
+  readonly narrow = signal(false);
+  readonly overlaid = signal(false);
+  readonly unfoldable = signal(false);
+  readonly visible = signal(false);
+  readonly emissions: boolean[] = [];
+  twoWay = true;
+
+  onVisibleChange(value: boolean): void {
+    this.emissions.push(value);
+    if (this.twoWay) {
+      this.visible.set(value);
+    }
+  }
+}
+
+@Component({
+  template: '<c-sidebar id="s1" visible />',
+  imports: [SidebarComponent]
+})
+class VisibleSidebarComponent {}
+
+@Component({
+  template: '<c-sidebar id="s1" visible overlaid />',
+  imports: [SidebarComponent]
+})
+class VisibleOverlaidSidebarComponent {}
+
+@Component({
+  template: `
+    <c-sidebar id="a" />
+    <c-sidebar id="b" />
+    @if (shown()) {
+      <c-sidebar id="late" />
+    }
+  `,
+  imports: [SidebarComponent]
+})
+class SidebarGroupComponent {
+  readonly shown = signal(false);
+}
+
+@Component({
+  template: '<c-sidebar id="s1" />',
+  imports: [SidebarComponent]
+})
+class EffectHostComponent {
+  readonly #service = inject(SidebarService);
+  readonly sidebar = viewChild.required(SidebarComponent);
+  readonly action = signal<ISidebarAction | undefined>(undefined);
+  runs = 0;
+
+  readonly #pageEffect = effect(() => {
+    const action = this.action();
+    if (!action) {
+      return;
+    }
+    this.runs++;
+    if (this.runs <= 10) {
+      this.#service.toggle(action);
+    }
+  });
+}
+
+describe('SidebarComponent single state', () => {
+  let layout: Subject<boolean>;
+  let fixture: ComponentFixture<unknown>;
+  let service: SidebarService;
+
+  const OPEN = { show: true, hide: false, inert: false, visible: true, state: true };
+  const CLOSED = { show: false, hide: true, inert: true, visible: false, state: false };
+
+  const settle = async () => {
+    await fixture.whenStable();
+    await nextTask();
+  };
+
+  const setMobile = async (mobile: boolean) => {
+    layout.next(mobile);
+    await settle();
+  };
+
+  const act = async (action: ISidebarAction) => {
+    service.toggle(action);
+    await settle();
+  };
+
+  const sidebarRefs = () => fixture.debugElement.queryAll(By.directive(SidebarComponent));
+
+  const visibles = () => sidebarRefs().map((ref) => (ref.componentInstance as SidebarComponent).visible);
+
+  const view = (element: HTMLElement, sidebar: SidebarComponent) => ({
+    show: element.classList.contains('show'),
+    hide: element.classList.contains('hide'),
+    inert: !!element.inert,
+    visible: sidebar.visible,
+    state: sidebar.sidebarState.visible,
+    backdrop: backdrops().length
+  });
+
+  const mount = async <T>(type: Type<T>, init?: (host: T) => void, source?: Observable<boolean>) => {
+    layout = new Subject<boolean>();
+    TestBed.configureTestingModule({ providers: [provideLayout(source ?? layout)] });
+    const created = TestBed.createComponent(type);
+    fixture = created;
+    init?.(created.componentInstance);
+    await settle();
+    service = TestBed.inject(SidebarService);
+    const [first] = sidebarRefs();
+    return {
+      host: created.componentInstance,
+      sidebar: first.componentInstance as SidebarComponent,
+      element: first.nativeElement as HTMLElement
+    };
+  };
+
+  describe('visible', () => {
+    it('should show and hide through the visible setter with its classes, inert and backdrop', async () => {
+      const { sidebar, element } = await mount(ControlledSidebarComponent, (host) => (host.twoWay = false));
+      await setMobile(true);
+
+      sidebar.visible = true;
+      await settle();
+      const shown = view(element, sidebar);
+      sidebar.visible = false;
+      await settle();
+      expect([shown, view(element, sidebar)]).toEqual([
+        { ...OPEN, backdrop: 1 },
+        { ...CLOSED, backdrop: 0 }
+      ]);
+    });
+
+    it('should show and hide through the visible setter with a two-way binding', async () => {
+      const { sidebar, element } = await mount(ControlledSidebarComponent);
+      await setMobile(true);
+
+      sidebar.visible = true;
+      await settle();
+      const shown = view(element, sidebar);
+      sidebar.visible = false;
+      await settle();
+      expect([shown, view(element, sidebar)]).toEqual([
+        { ...OPEN, backdrop: 1 },
+        { ...CLOSED, backdrop: 0 }
+      ]);
+    });
+
+    it('should open an overlaid sidebar through a two-way binding', async () => {
+      const { host, sidebar, element } = await mount(ControlledSidebarComponent, (h) => h.overlaid.set(true));
+      host.visible.set(true);
+      await settle();
+      expect({ ...view(element, sidebar), v: host.visible() }).toEqual({ ...OPEN, backdrop: 0, v: true });
+    });
+
+    it('should start an overlaid sidebar open through a two-way binding', async () => {
+      const { host, sidebar, element } = await mount(ControlledSidebarComponent, (h) => {
+        h.overlaid.set(true);
+        h.visible.set(true);
+      });
+      expect({ ...view(element, sidebar), v: host.visible(), emissions: host.emissions }).toEqual({
+        ...OPEN,
+        backdrop: 0,
+        v: true,
+        emissions: [true]
+      });
+    });
+
+    it('should open an overlaid sidebar through the sidebar service', async () => {
+      const { sidebar, element } = await mount(ControlledSidebarComponent, (h) => h.overlaid.set(true));
+      await act({ visible: true, sidebar });
+      expect(view(element, sidebar)).toEqual({ ...OPEN, backdrop: 0 });
+    });
+
+    it('should emit once at start, per toggle and per two-way change, and never for narrow', async () => {
+      const { host } = await mount(ControlledSidebarComponent);
+      const atStart = [...host.emissions];
+      await act({ toggle: 'visible', id: 's1' });
+      const afterToggle = [...host.emissions];
+      host.visible.set(false);
+      await settle();
+      const afterPage = [...host.emissions];
+      host.narrow.set(true);
+      await settle();
+      const afterNarrow = [...host.emissions];
+      sidebarRefs()[0].componentInstance.visible = true;
+      await settle();
+      expect([atStart, afterToggle, afterPage, afterNarrow, host.emissions]).toEqual([
+        [false],
+        [false, true],
+        [false, true, false],
+        [false, true, false],
+        [false, true, false, true]
+      ]);
+    });
+
+    it('should stay open when a one-way visible input is written false again', async () => {
+      const { host, sidebar, element } = await mount(ControlledSidebarComponent, (h) => (h.twoWay = false));
+      await act({ toggle: 'visible', id: 's1' });
+      host.visible.set(false);
+      await settle();
+      expect(view(element, sidebar)).toEqual({ ...OPEN, backdrop: 0 });
+    });
+  });
+
+  describe('actions', () => {
+    it('should apply narrow and unfoldable values from the sidebar service to the classes and the state', async () => {
+      const { sidebar, element } = await mount(ControlledSidebarComponent);
+      const facts = () => [
+        element.classList.contains('sidebar-narrow'),
+        sidebar.narrow,
+        sidebar.sidebarState.narrow,
+        element.classList.contains('sidebar-narrow-unfoldable'),
+        sidebar.unfoldable(),
+        sidebar.sidebarState.unfoldable
+      ];
+      await act({ narrow: true, id: 's1' });
+      const narrowed = facts();
+      await act({ unfoldable: true, sidebar });
+      const unfolded = facts();
+      await act({ narrow: false, unfoldable: false, sidebar });
+      expect([narrowed, unfolded, facts()]).toEqual([
+        [true, true, true, false, false, false],
+        [false, true, true, true, true, true],
+        [false, false, false, false, false, false]
+      ]);
+    });
+
+    it("should toggle visible and unfoldable with 'toggle' values", async () => {
+      const { sidebar, element } = await mount(ControlledSidebarComponent);
+      const facts = () => [
+        element.classList.contains('show'),
+        sidebar.visible,
+        element.classList.contains('sidebar-narrow-unfoldable'),
+        sidebar.unfoldable()
+      ];
+      await act({ visible: 'toggle', unfoldable: 'toggle', sidebar });
+      const once = facts();
+      await act({ visible: 'toggle', unfoldable: 'toggle', sidebar });
+      expect([once, facts()]).toEqual([
+        [true, true, true, true],
+        [false, false, false, false]
+      ]);
+    });
+
+    it('should toggle unfoldable from the value set on its signal', async () => {
+      const { sidebar, element } = await mount(ControlledSidebarComponent);
+      sidebar.unfoldable.set(true);
+      await settle();
+      await act({ toggle: 'unfoldable', sidebar });
+      expect(element.classList.contains('sidebar-narrow-unfoldable')).toBe(false);
+    });
+
+    it('should toggle unfoldable from the value set on its signal over the input', async () => {
+      const { sidebar, element } = await mount(ControlledSidebarComponent, (h) => h.unfoldable.set(true));
+      sidebar.unfoldable.set(false);
+      await settle();
+      await act({ toggle: 'unfoldable', sidebar });
+      expect(element.classList.contains('sidebar-narrow-unfoldable')).toBe(true);
+    });
+
+    it('should apply state.update as an action', async () => {
+      const { sidebar, element } = await mount(ControlledSidebarComponent);
+      await setMobile(true);
+      sidebar.state.update((state) => ({ ...state, visible: true }));
+      await settle();
+      expect(view(element, sidebar)).toEqual({ ...OPEN, backdrop: 1 });
+    });
+
+    it('should ignore an empty state.set', async () => {
+      const { sidebar, element } = await mount(ControlledSidebarComponent, (h) => h.visible.set(true));
+      const before = { ...view(element, sidebar), keys: Object.keys(sidebar.sidebarState).sort() };
+      sidebar.state.set({});
+      await settle();
+      expect({ ...view(element, sidebar), keys: Object.keys(sidebar.sidebarState).sort() }).toEqual(before);
+    });
+
+    it('should leave the action passed to sidebarState unchanged', async () => {
+      const { sidebar } = await mount(ControlledSidebarComponent);
+      const actions: ISidebarAction[] = [
+        { toggle: 'visible' },
+        { toggle: 'unfoldable' },
+        { visible: 'toggle', unfoldable: 'toggle' }
+      ];
+      const copies = actions.map((action) => ({ ...action }));
+      for (const action of actions) {
+        sidebar.sidebarState = action;
+        await settle();
+      }
+      expect(actions).toEqual(copies);
+    });
+
+    it('should ignore mobile in an action', async () => {
+      const { sidebar, element } = await mount(ControlledSidebarComponent);
+      await act({ mobile: true, visible: true, sidebar });
+      const desktop = { ...view(element, sidebar), fixed: element.classList.contains('sidebar-fixed') };
+      await act({ visible: false, sidebar });
+      await setMobile(true);
+      await act({ toggle: 'visible', sidebar });
+      await act({ mobile: false, sidebar });
+      expect([desktop, { ...view(element, sidebar), fixed: element.classList.contains('sidebar-fixed') }]).toEqual([
+        { ...OPEN, backdrop: 0, fixed: true },
+        { ...OPEN, backdrop: 1, fixed: false }
+      ]);
+    });
+
+    it('should run a page effect that calls the sidebar service once', async () => {
+      TestBed.configureTestingModule({ providers: [provideLayout(new Subject<boolean>())] });
+      const actions: ISidebarAction[] = [
+        { toggle: 'visible', id: 's1' },
+        { toggle: 'unfoldable', id: 's1' },
+        { visible: 'toggle', id: 's1' }
+      ];
+      const results: [number, unknown][] = [];
+      for (const action of actions) {
+        const page = TestBed.createComponent(EffectHostComponent);
+        await page.whenStable();
+        page.componentInstance.action.set(action);
+        const error = await page.whenStable().then(
+          () => undefined,
+          (caught: unknown) => caught
+        );
+        results.push([page.componentInstance.runs, error]);
+        page.destroy();
+      }
+      expect(results).toEqual([
+        [1, undefined],
+        [1, undefined],
+        [1, undefined]
+      ]);
+    });
+  });
+
+  describe('breakpoint', () => {
+    it('should come back closed after mobile when it was closed before', async () => {
+      const { host, sidebar, element } = await mount(ControlledSidebarComponent, (h) => h.visible.set(true));
+      await act({ toggle: 'visible', id: 's1' });
+      await setMobile(true);
+      await setMobile(false);
+      expect({ ...view(element, sidebar), v: host.visible() }).toEqual({ ...CLOSED, backdrop: 0, v: false });
+    });
+
+    it('should come back closed after mobile when a sidebar started visible was closed before', async () => {
+      const { sidebar, element } = await mount(VisibleSidebarComponent);
+      await act({ toggle: 'visible', id: 's1' });
+      await setMobile(true);
+      await setMobile(false);
+      expect(view(element, sidebar)).toEqual({ ...CLOSED, backdrop: 0 });
+    });
+
+    it('should come back open after mobile when it was opened after start', async () => {
+      const { host, sidebar, element } = await mount(ControlledSidebarComponent);
+      await act({ toggle: 'visible', id: 's1' });
+      await setMobile(true);
+      const onMobile = view(element, sidebar);
+      await setMobile(false);
+      expect([onMobile, { ...view(element, sidebar), v: host.visible() }]).toEqual([
+        { ...CLOSED, backdrop: 0 },
+        { ...OPEN, backdrop: 0, v: true }
+      ]);
+    });
+
+    it('should come back closed after mobile when overlaid and opened by a toggle', async () => {
+      const { sidebar, element } = await mount(ControlledSidebarComponent, (h) => h.overlaid.set(true));
+      await act({ toggle: 'visible', id: 's1' });
+      await setMobile(true);
+      await setMobile(false);
+      expect(view(element, sidebar)).toEqual({ ...CLOSED, backdrop: 0 });
+    });
+
+    it('should come back closed after mobile when overlaid and started visible', async () => {
+      const { sidebar, element } = await mount(VisibleOverlaidSidebarComponent);
+      const start = view(element, sidebar);
+      await setMobile(true);
+      await setMobile(false);
+      expect([start, view(element, sidebar)]).toEqual([
+        { ...OPEN, backdrop: 0 },
+        { ...CLOSED, backdrop: 0 }
+      ]);
+    });
+
+    it('should come back closed after mobile when overlaid was turned on while open', async () => {
+      const { host, sidebar, element } = await mount(ControlledSidebarComponent, (h) => h.visible.set(true));
+      host.overlaid.set(true);
+      await settle();
+      await setMobile(true);
+      await setMobile(false);
+      expect({ ...view(element, sidebar), v: host.visible() }).toEqual({ ...CLOSED, backdrop: 0, v: false });
+    });
+
+    it('should come back open after mobile when overlaid only on entering mobile', async () => {
+      const { host, sidebar, element } = await mount(ControlledSidebarComponent, (h) => h.overlaid.set(true));
+      await act({ toggle: 'visible', id: 's1' });
+      await setMobile(true);
+      host.overlaid.set(false);
+      await settle();
+      await setMobile(false);
+      expect(view(element, sidebar)).toEqual({ ...OPEN, backdrop: 0 });
+    });
+
+    it('should come back open after mobile when started open and overlaid only on entering mobile', async () => {
+      const { host, sidebar, element } = await mount(ControlledSidebarComponent, (h) => {
+        h.overlaid.set(true);
+        h.visible.set(true);
+      });
+      await setMobile(true);
+      host.overlaid.set(false);
+      await settle();
+      await setMobile(false);
+      expect(view(element, sidebar)).toEqual({ ...OPEN, backdrop: 0 });
+    });
+
+    it('should restore its visibility from before mobile after the page changed a one-way input on mobile', async () => {
+      const { host, sidebar, element } = await mount(ControlledSidebarComponent, (h) => {
+        h.twoWay = false;
+        h.visible.set(true);
+      });
+      await setMobile(true);
+      host.visible.set(false);
+      await settle();
+      const onMobile = view(element, sidebar);
+      await setMobile(false);
+      expect([onMobile, view(element, sidebar)]).toEqual([
+        { ...CLOSED, backdrop: 0 },
+        { ...OPEN, backdrop: 0 }
+      ]);
+    });
+
+    it('should start hidden on mobile and keep its inputs in the state', async () => {
+      const source = new BehaviorSubject(true);
+      const { host, sidebar, element } = await mount(
+        ControlledSidebarComponent,
+        (h) => {
+          h.visible.set(true);
+          h.narrow.set(true);
+        },
+        source
+      );
+      const onMobile = {
+        ...view(element, sidebar),
+        v: host.visible(),
+        emissions: [...host.emissions],
+        narrow: sidebar.sidebarState.narrow,
+        mobile: sidebar.sidebarState.mobile,
+        fixed: element.classList.contains('sidebar-fixed')
+      };
+      source.next(false);
+      await settle();
+      expect([onMobile, { ...view(element, sidebar), v: host.visible(), emissions: host.emissions }]).toEqual([
+        { ...CLOSED, backdrop: 0, v: false, emissions: [false], narrow: true, mobile: true, fixed: false },
+        { ...OPEN, backdrop: 0, v: true, emissions: [false, true] }
+      ]);
+    });
+
+    it('should keep unfoldable through the breakpoint and toggle it from its signal on mobile', async () => {
+      const { sidebar, element } = await mount(ControlledSidebarComponent, (h) => h.unfoldable.set(true));
+      const facts = () => [element.classList.contains('sidebar-narrow-unfoldable'), sidebar.sidebarState.unfoldable];
+      await setMobile(true);
+      const onMobile = facts();
+      await act({ toggle: 'unfoldable', sidebar });
+      const toggled = facts();
+      await act({ toggle: 'unfoldable', sidebar });
+      const toggledBack = facts();
+      await setMobile(false);
+      expect([onMobile, toggled, toggledBack, facts()]).toEqual([
+        [true, true],
+        [false, false],
+        [true, true],
+        [true, true]
+      ]);
+    });
+
+    it('should not send breakpoint changes through the sidebar service', async () => {
+      await mount(ControlledSidebarComponent);
+      const actions: ISidebarAction[] = [];
+      const subscription = service.sidebarState$.subscribe((action) => actions.push(action));
+      actions.length = 0;
+      await setMobile(true);
+      await setMobile(false);
+      subscription.unsubscribe();
+      expect(actions).toEqual([]);
+    });
+  });
+
+  describe('backdrop', () => {
+    it('should remove the backdrop through the visible setter, also after it was set false and true in one turn', async () => {
+      const { sidebar } = await mount(ControlledSidebarComponent, (h) => (h.twoWay = false));
+      await setMobile(true);
+      await act({ toggle: 'visible', sidebar });
+      sidebar.visible = false;
+      sidebar.visible = true;
+      await settle();
+      const reopened = backdrops().length;
+      sidebar.visible = false;
+      await settle();
+      expect([reopened, backdrops().length]).toEqual([1, 0]);
+    });
+
+    it('should keep the backdrop of an open sidebar when a closed sidebar appears or flips in one turn', async () => {
+      const { host } = await mount(SidebarGroupComponent);
+      await setMobile(true);
+      await act({ toggle: 'visible', id: 'a' });
+      host.shown.set(true);
+      await settle();
+      layout.next(true);
+      await settle();
+      const appeared = backdrops().length;
+      const late = sidebarRefs()[2].componentInstance as SidebarComponent;
+      late.visible = true;
+      late.visible = false;
+      await settle();
+      expect([appeared, backdrops().length]).toEqual([1, 1]);
+    });
+
+    it('should keep the backdrop until the last open sidebar closes', async () => {
+      await mount(SidebarGroupComponent);
+      await setMobile(true);
+      await act({ toggle: 'visible', id: 'a' });
+      await act({ toggle: 'visible', id: 'b' });
+      await act({ toggle: 'visible', id: 'a' });
+      const one = backdrops().length;
+      await act({ toggle: 'visible', id: 'b' });
+      expect([one, backdrops().length]).toEqual([1, 0]);
+    });
+
+    it('should close every open sidebar on a backdrop click', async () => {
+      await mount(SidebarGroupComponent);
+      await setMobile(true);
+      await act({ toggle: 'visible', id: 'a' });
+      await act({ toggle: 'visible', id: 'b' });
+      backdrops()[0].click();
+      await settle();
+      expect([...visibles(), backdrops().length]).toEqual([false, false, 0]);
+    });
+
+    for (const [closing, opening] of [
+      ['b', 'a'],
+      ['a', 'b']
+    ]) {
+      it(`should keep the backdrop when ${closing} closes and ${opening} opens in one turn`, async () => {
+        await mount(SidebarGroupComponent);
+        await setMobile(true);
+        await act({ toggle: 'visible', id: closing });
+        service.toggle({ visible: false, id: closing });
+        service.toggle({ visible: true, id: opening });
+        await settle();
+        const swapped = [...visibles(), backdrops().length, backdrops()[0]?.classList.contains('show')];
+        backdrops()[0]?.click();
+        await settle();
+        expect([swapped, [...visibles(), backdrops().length]]).toEqual([
+          [opening === 'a', opening === 'b', 1, true],
+          [false, false, 0]
+        ]);
+      });
+    }
+
+    it('should stay open on a click on a backdrop of another type and release only its own backdrop', async () => {
+      const { sidebar } = await mount(ControlledSidebarComponent);
+      await setMobile(true);
+      await act({ toggle: 'visible', sidebar });
+      const own = backdrops()[0];
+      const backdropService = TestBed.inject(BackdropService);
+      const other = backdropService.setBackdrop('offcanvas');
+      other.click();
+      await settle();
+      const open = sidebar.visible;
+      await act({ toggle: 'visible', sidebar });
+      const connected = [own.isConnected, other.isConnected];
+      backdropService.clearBackdrop(other);
+      await settle();
+      expect([open, connected, other.isConnected]).toEqual([true, [false, true], false]);
+    });
+
+    it('should report a click on its backdrop through backdropClick$', async () => {
+      const { sidebar } = await mount(ControlledSidebarComponent);
+      await setMobile(true);
+      await act({ toggle: 'visible', sidebar });
+      const clicks: boolean[] = [];
+      const subscription = TestBed.inject(BackdropService).backdropClick$.subscribe((clicked) => clicks.push(clicked));
+      backdrops()[0].click();
+      await settle();
+      subscription.unsubscribe();
+      expect([clicks, sidebar.visible]).toEqual([[true], false]);
+    });
+
+    it('should fade the backdrop in and remove it on close', async () => {
+      const { sidebar } = await mount(ControlledSidebarComponent);
+      await setMobile(true);
+      service.toggle({ toggle: 'visible', sidebar });
+      await fixture.whenStable();
+      const created = backdrops()[0]?.classList.contains('fade');
+      await nextTask();
+      const shown = backdrops()[0]?.classList.contains('show');
+      await act({ toggle: 'visible', sidebar });
+      expect([created, shown, backdrops().length]).toEqual([true, true, 0]);
+    });
   });
 });
