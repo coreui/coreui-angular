@@ -5,8 +5,6 @@ import { CarouselItemComponent } from './carousel-item/carousel-item.component';
 
 export interface ICarouselIndex {
   active?: number;
-  interval?: number;
-  lastItemIndex?: number;
 }
 
 @Injectable()
@@ -39,13 +37,7 @@ export class CarouselService {
     const nextState = { ...this.#state, ...state };
     this.#state = nextState;
     if (prevState.activeItemIndex !== nextState.activeItemIndex) {
-      const activeItemIndex = this.state.activeItemIndex || 0;
-      const itemInterval = (this.state.items && this.state.items[activeItemIndex]?.interval()) || -1;
-      this.setIndex({
-        active: nextState.activeItemIndex,
-        interval: itemInterval,
-        lastItemIndex: (nextState.items?.length ?? 0) - 1
-      });
+      this.setIndex({ active: nextState.activeItemIndex });
     }
   }
 

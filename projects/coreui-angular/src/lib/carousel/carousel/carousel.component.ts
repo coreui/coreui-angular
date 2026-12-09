@@ -95,19 +95,13 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   });
 
   /**
-   * The amount of time to delay between automatically cycling an item. If -1, carousel will not automatically cycle.
+   * The amount of time to delay between automatically cycling an item. If -1, only items with their own interval cycle.
    * @returns number
    * @default -1
    */
   readonly intervalInput = input(-1, { alias: 'interval', transform: numberAttribute });
 
   readonly interval = linkedSignal(this.intervalInput);
-
-  readonly #intervalEffect = effect(() => {
-    const interval = this.interval();
-    this.#carouselService.state = { interval: interval };
-    interval ? this.setTimer() : this.resetTimer();
-  });
 
   /**
    * Sets which event handlers you’d like provided to your pause prop. You can specify one trigger or an array of them.
@@ -118,6 +112,7 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   protected readonly hovered = signal(false);
   protected readonly focusWithin = signal(false);
   protected readonly focused = signal(false);
+  readonly #visible = signal(true);
 
   readonly #paused = computed(() => {
     const pause = this.pause();
@@ -129,9 +124,15 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
     );
   });
 
-  readonly #pauseEffect = effect(() => {
+  readonly #cycleEffect = effect(() => {
+    const interval = this.interval();
     const paused = this.#paused();
-    untracked(() => (paused ? this.resetTimer() : this.setTimer()));
+    this.#visible();
+    this.direction();
+    untracked(() => {
+      this.#carouselService.state = { interval };
+      paused ? this.resetTimer() : this.setTimer();
+    });
   });
 
   /**
@@ -162,7 +163,6 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   readonly itemChange = output<number>();
 
   private timerId: ReturnType<typeof setTimeout> | undefined;
-  private activeItemInterval = 0;
   readonly #destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
@@ -184,20 +184,21 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   set visible(value) {
-    this.#visible = value;
+    this.#visible.set(value);
   }
 
   get visible() {
-    return this.#visible;
+    return this.#visible();
   }
 
-  #visible: boolean = true;
-
   setTimer(): void {
-    const interval = this.activeItemInterval || this.interval();
-    const direction = this.direction();
     this.resetTimer();
-    if (interval > 0) {
+    const { activeItemIndex = -1, items = [] } = this.#carouselService.state;
+    const itemInterval = items[activeItemIndex]?.interval() ?? 0;
+    const interval = itemInterval > 0 ? itemInterval : this.interval();
+    const direction = this.direction();
+    const isEndItem = direction === 'next' ? activeItemIndex === items.length - 1 : activeItemIndex === 0;
+    if (interval > 0 && this.#visible() && (this.wrap() || !isEndItem)) {
       this.timerId = setTimeout(() => {
         const nextIndex = this.#carouselService.direction(direction);
         this.#carouselService.state = { activeItemIndex: nextIndex };
@@ -215,13 +216,7 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
       if ('active' in nextItem && typeof nextItem.active === 'number') {
         this.itemChange?.emit(nextItem.active);
       }
-      this.activeItemInterval =
-        typeof nextItem.interval === 'number' && nextItem.interval > -1 ? nextItem.interval : this.interval();
-      const direction = this.direction();
-      const isLastItem =
-        (nextItem.active === nextItem.lastItemIndex && direction === 'next') ||
-        (nextItem.active === 0 && direction === 'prev');
-      !this.wrap() && isLastItem ? this.resetTimer() : this.setTimer();
+      this.setTimer();
     });
   }
 
@@ -229,10 +224,7 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
     this.#intersectionService
       .observe(this.#hostElement)
       .pipe(takeUntilDestroyed(this.#destroyRef))
-      .subscribe((isIntersecting) => {
-        this.visible = isIntersecting;
-        isIntersecting ? this.setTimer() : this.resetTimer();
-      });
+      .subscribe((isIntersecting) => this.#visible.set(isIntersecting));
   }
 
   private swipeSubscribe(): void {

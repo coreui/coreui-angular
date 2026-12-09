@@ -82,6 +82,7 @@ describe('CarouselComponent', () => {
       <c-carousel
         [activeIndex]="activeIndex()"
         [animate]="animate()"
+        [direction]="direction()"
         [interval]="interval()"
         [pause]="pause()"
         [touch]="touch()"
@@ -90,9 +91,9 @@ describe('CarouselComponent', () => {
       >
         <c-carousel-indicators />
         <c-carousel-inner>
-          <c-carousel-item>A</c-carousel-item>
-          <c-carousel-item>B</c-carousel-item>
-          <c-carousel-item>C</c-carousel-item>
+          <c-carousel-item [interval]="itemIntervals()[0]">A</c-carousel-item>
+          <c-carousel-item [interval]="itemIntervals()[1]">B</c-carousel-item>
+          <c-carousel-item [interval]="itemIntervals()[2]">C</c-carousel-item>
         </c-carousel-inner>
       </c-carousel>
     </div>
@@ -103,7 +104,9 @@ class CarouselHostComponent {
   readonly activeIndex = signal(0);
   readonly animate = signal(true);
   readonly dir = signal<string | null>(null);
+  readonly direction = signal<'next' | 'prev'>('next');
   readonly interval = signal(-1);
+  readonly itemIntervals = signal([-1, -1, -1]);
   readonly pause = signal<Triggers | Triggers[] | false>('hover');
   readonly touch = signal(true);
   readonly wrap = signal(true);
@@ -275,6 +278,16 @@ describe('CarouselComponent with items', () => {
     await fixture.whenStable();
   };
 
+  const reportViewport = async (isIntersecting: boolean) => {
+    intersect([{ isIntersecting }] as IntersectionObserverEntry[], {} as IntersectionObserver);
+    await fixture.whenStable();
+  };
+
+  const changeInterval = async (interval: number) => {
+    fixture.componentInstance.interval.set(interval);
+    await fixture.whenStable();
+  };
+
   it('should follow pause switched after the first render', async () => {
     await render((host) => host.interval.set(20));
     fixture.componentInstance.pause.set(false);
@@ -369,7 +382,7 @@ describe('CarouselComponent with items', () => {
       host.interval.set(20);
       host.pause.set('click');
     });
-    intersect([{ isIntersecting: false }] as IntersectionObserverEntry[], {} as IntersectionObserver);
+    await reportViewport(false);
     await focusHost('blur');
     await stays();
   });
@@ -408,6 +421,163 @@ describe('CarouselComponent with items', () => {
     });
     await focusInside('focusin');
     await stays();
+  });
+
+  it('should not start cycling on a viewport report while paused', async () => {
+    await render((host) => host.interval.set(20));
+    await hover('mouseenter');
+    await reportViewport(true);
+    await stays();
+  });
+
+  it('should not start cycling on an interval change while paused', async () => {
+    await render((host) => host.interval.set(20));
+    await hover('mouseenter');
+    await changeInterval(30);
+    await stays();
+    await hover('mouseleave');
+    await cycles();
+  });
+
+  it('should restart cycling on a slide change while paused', async () => {
+    await render((host) => host.interval.set(20));
+    await hover('mouseenter');
+    await stays();
+    service.state = { activeItemIndex: 1 };
+    await cycles();
+  });
+
+  it('should stay on the end item without wrap after a leave, a viewport report or an interval change', async () => {
+    for (const direction of ['next', 'prev'] as const) {
+      const end = direction === 'next' ? 2 : 0;
+      const atEnd = async () => {
+        await render((host) => {
+          host.activeIndex.set(1);
+          host.direction.set(direction);
+          host.interval.set(20);
+          host.wrap.set(false);
+        });
+        await vi.waitFor(() => expect(items[end].active()).toBe(true), { timeout: 3000 });
+        await stays();
+      };
+      await atEnd();
+      await hover('mouseenter');
+      await hover('mouseleave');
+      await stays();
+
+      await atEnd();
+      await reportViewport(true);
+      await stays();
+
+      await atEnd();
+      await changeInterval(30);
+      await stays();
+    }
+  });
+
+  it('should not start cycling out of the viewport on a leave or an interval change', async () => {
+    await render((host) => host.interval.set(20));
+    await hover('mouseenter');
+    await reportViewport(false);
+    await hover('mouseleave');
+    await stays();
+    await changeInterval(30);
+    await stays();
+    await reportViewport(true);
+    await cycles();
+  });
+
+  it('should stop cycling at once when the interval is switched off', async () => {
+    for (const off of [-1, 0]) {
+      await render((host) => host.interval.set(20));
+      await cycles();
+      await changeInterval(off);
+      await stays();
+    }
+  });
+
+  it('should pass an interval change to the service state', async () => {
+    await render((host) => host.interval.set(20));
+    await changeInterval(30);
+    expect(service.state.interval).toBe(30);
+  });
+
+  it('should cycle with item intervals while the carousel interval is off', async () => {
+    for (const off of [-1, 0]) {
+      await render((host) => {
+        host.interval.set(off);
+        host.itemIntervals.set([20, 20, 20]);
+      });
+      await cycles();
+    }
+  });
+
+  it('should take the delay from the active item, else from the carousel', async () => {
+    await render((host) => {
+      host.interval.set(10000);
+      host.itemIntervals.set([-1, 20, -1]);
+    });
+    await stays();
+    service.state = { activeItemIndex: 1 };
+    await cycles();
+
+    await render((host) => {
+      host.interval.set(20);
+      host.itemIntervals.set([0, 0, 0]);
+    });
+    await cycles();
+  });
+
+  it('should cycle on from the end item with wrap', async () => {
+    for (const [direction, end, next] of [
+      ['next', 2, 0],
+      ['prev', 0, 2]
+    ] as const) {
+      await render((host) => {
+        host.activeIndex.set(end);
+        host.direction.set(direction);
+        host.interval.set(20);
+      });
+      await vi.waitFor(() => expect(fixture.componentInstance.changes).toContain(next), { timeout: 3000 });
+    }
+  });
+
+  it('should follow a direction change without starting under pause', async () => {
+    for (const [from, to, end] of [
+      ['next', 'prev', 2],
+      ['prev', 'next', 0]
+    ] as const) {
+      await render((host) => {
+        host.activeIndex.set(1);
+        host.direction.set(from);
+        host.interval.set(20);
+        host.wrap.set(false);
+      });
+      await vi.waitFor(() => expect(items[end].active()).toBe(true), { timeout: 3000 });
+      await stays();
+      fixture.componentInstance.direction.set(to);
+      await fixture.whenStable();
+      await vi.waitFor(() => expect(fixture.componentInstance.changes).toContain(1), { timeout: 3000 });
+    }
+
+    await render((host) => host.interval.set(20));
+    await hover('mouseenter');
+    fixture.componentInstance.direction.set('prev');
+    await fixture.whenStable();
+    await stays();
+  });
+
+  it('should follow the visible setter', async () => {
+    await render((host) => host.interval.set(20));
+    const carouselComponent: CarouselComponent = fixture.debugElement.query(
+      By.directive(CarouselComponent)
+    ).componentInstance;
+    carouselComponent.visible = false;
+    await fixture.whenStable();
+    await stays();
+    carouselComponent.visible = true;
+    await fixture.whenStable();
+    await cycles();
   });
 
   const transitions = () =>
