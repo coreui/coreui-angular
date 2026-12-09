@@ -1,12 +1,12 @@
-import { afterNextRender, Directive, ElementRef, inject, input, Renderer2 } from '@angular/core';
+import { afterNextRender, Directive, effect, ElementRef, inject, input, Renderer2 } from '@angular/core';
 import { CollapseDirective } from '../../collapse';
 
 @Directive({
   selector: '[cNavbarToggler]',
   host: {
-    '[aria-label]': 'ariaLabel()',
     '[attr.type]': 'type()',
     class: 'navbar-toggler',
+    'aria-label': 'Toggle navigation',
     '(click)': 'handleClick($event)'
   }
 })
@@ -39,11 +39,18 @@ export class NavbarTogglerDirective {
   readonly type = input('button');
 
   /**
-   * Default aria-label attr for navbar-toggler
+   * Accessible name of the toggler, written when set. Unsetting it keeps the last name.
    * @returns string
-   * @default 'Toggle navigation'
+   * @deprecated 5.7.47. Use `aria-label` instead.
    */
-  readonly ariaLabel = input('Toggle navigation');
+  readonly ariaLabel = input<string>();
+
+  readonly #ariaLabelEffect = effect(() => {
+    const ariaLabel = this.ariaLabel();
+    if (ariaLabel != null) {
+      this.#renderer.setAttribute(this.#hostElement.nativeElement, 'aria-label', ariaLabel);
+    }
+  });
 
   protected handleClick($event: MouseEvent): void {
     const collapseRef = this.collapseRef();

@@ -1,4 +1,4 @@
-import { Component, DebugElement, ElementRef, Renderer2 } from '@angular/core';
+import { Component, DebugElement, ElementRef, Renderer2, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NavbarTogglerDirective } from './navbar-toggler.directive';
 import { By } from '@angular/platform-browser';
@@ -49,6 +49,12 @@ describe('NavbarTogglerDirective', () => {
     expect(debugElement.nativeElement.getAttribute('aria-label')).toBe('Toggle navigation');
   });
 
+  it('should be named Toggle navigation by default, before the first render', () => {
+    const created = TestBed.createDirective(NavbarTogglerDirective, { tagName: 'button' });
+    expect(created.nativeElement.getAttribute('aria-label')).toBe('Toggle navigation');
+    expect(created.directiveInstance.ariaLabel()).toBeUndefined();
+  });
+
   it('should have default type', () => {
     expect(debugElement.nativeElement.getAttribute('type')).toBe('button');
   });
@@ -70,5 +76,84 @@ describe('NavbarTogglerDirective', () => {
     const span = debugElement.nativeElement.querySelector('span');
     expect(span).toBeTruthy();
     expect(span.classList.contains('navbar-toggler-icon')).toBe(true);
+  });
+});
+
+@Component({
+  selector: 'c-named-navbar-toggler',
+  template: `
+    <button [cNavbarToggler]="undefined" aria-label="Toggle main menu"></button>
+    <button [cNavbarToggler]="undefined" [attr.aria-label]="label()"></button>
+    <button [cNavbarToggler]="undefined" [aria-label]="label()"></button>
+  `,
+  imports: [NavbarTogglerDirective]
+})
+class NamedNavbarTogglerComponent {
+  readonly label = signal<string | null>('Toggle main menu');
+}
+
+@Component({
+  selector: 'c-input-named-navbar-toggler',
+  template: `
+    <button [cNavbarToggler]="undefined" ariaLabel="Menu"></button>
+    <button [cNavbarToggler]="undefined" aria-label="Toggle main menu" [ariaLabel]="ariaLabel()"></button>
+    <button [cNavbarToggler]="undefined" [ariaLabel]="$any(null)"></button>
+  `,
+  imports: [NavbarTogglerDirective]
+})
+class InputNamedNavbarTogglerComponent {
+  readonly ariaLabel = signal<string | undefined>('Menu');
+}
+
+const names = (fixture: ComponentFixture<unknown>) =>
+  fixture.debugElement
+    .queryAll(By.directive(NavbarTogglerDirective))
+    .map(({ nativeElement }) => nativeElement.getAttribute('aria-label'));
+
+describe('NavbarTogglerDirective named by the page', () => {
+  let fixture: ComponentFixture<NamedNavbarTogglerComponent>;
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(NamedNavbarTogglerComponent);
+    await fixture.whenStable();
+  });
+
+  it('should keep the aria-label of the page', async () => {
+    expect(names(fixture)).toEqual(['Toggle main menu', 'Toggle main menu', 'Toggle main menu']);
+    fixture.componentInstance.label.set('Open the menu');
+    await fixture.whenStable();
+    expect(names(fixture)).toEqual(['Toggle main menu', 'Open the menu', 'Open the menu']);
+  });
+
+  it('should drop the default when the page binds null', async () => {
+    fixture.componentInstance.label.set(null);
+    await fixture.whenStable();
+    expect(names(fixture)).toEqual(['Toggle main menu', null, null]);
+  });
+});
+
+describe('NavbarTogglerDirective named by the deprecated ariaLabel', () => {
+  let fixture: ComponentFixture<InputNamedNavbarTogglerComponent>;
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(InputNamedNavbarTogglerComponent);
+    await fixture.whenStable();
+  });
+
+  it('should take the name from ariaLabel, also over the aria-label of the page', async () => {
+    expect(names(fixture).slice(0, 2)).toEqual(['Menu', 'Menu']);
+    fixture.componentInstance.ariaLabel.set('Open the menu');
+    await fixture.whenStable();
+    expect(names(fixture).slice(0, 2)).toEqual(['Menu', 'Open the menu']);
+  });
+
+  it('should keep the last name when ariaLabel is unset', async () => {
+    fixture.componentInstance.ariaLabel.set(undefined);
+    await fixture.whenStable();
+    expect(names(fixture).slice(0, 2)).toEqual(['Menu', 'Menu']);
+  });
+
+  it('should keep the default name for a null ariaLabel', () => {
+    expect(names(fixture)[2]).toBe('Toggle navigation');
   });
 });
