@@ -7,19 +7,18 @@ import {
   inject,
   input,
   linkedSignal,
-  OnChanges,
   OnDestroy,
   OnInit,
   output,
   Renderer2,
   signal,
-  SimpleChanges
+  untracked
 } from '@angular/core';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { Subscription } from 'rxjs';
 
+import { BackdropService } from '../../backdrop/backdrop.service';
 import { ISidebarAction, SidebarService } from '../sidebar.service';
-import { SidebarBackdropService } from '../sidebar-backdrop/sidebar-backdrop.service';
 
 @Component({
   selector: 'c-sidebar',
@@ -28,30 +27,33 @@ import { SidebarBackdropService } from '../sidebar-backdrop/sidebar-backdrop.ser
   host: {
     class: 'sidebar',
     '[class]': 'hostClasses()',
-    '[inert]': '!this.sidebarState.visible || null'
+    '[inert]': '!visible || null'
   }
 })
-export class SidebarComponent implements OnChanges, OnDestroy, OnInit {
+export class SidebarComponent implements OnDestroy, OnInit {
   readonly #document = inject<Document>(DOCUMENT);
   readonly #renderer = inject(Renderer2);
   readonly #breakpointObserver = inject(BreakpointObserver);
   readonly #sidebarService = inject(SidebarService);
-  readonly #backdropService = inject(SidebarBackdropService);
+  readonly #backdropService = inject(BackdropService);
 
-  #initialized = false;
-  #onMobile = false;
+  #backdrop?: HTMLDivElement;
+  #backdropClickUnlisten?: () => void;
+  #desktopVisible = false;
+  readonly #mobile = signal(false);
   #layoutChangeSubscription!: Subscription;
   #stateToggleSubscription!: Subscription;
 
-  readonly state = signal<ISidebarAction>({
-    sidebar: this
-  });
-
-  #stateInitial = {
-    narrow: false,
-    visible: false,
-    unfoldable: false
-  };
+  readonly state = linkedSignal<ISidebarAction>(
+    () => ({
+      sidebar: this,
+      mobile: this.#mobile(),
+      narrow: this.#narrow(),
+      unfoldable: this.unfoldable(),
+      visible: this.#visible()
+    }),
+    { set: (action) => this.#apply(action) }
+  );
 
   /**
    * Sets if the color of text should be colored for a light or dark background.
@@ -75,7 +77,7 @@ export class SidebarComponent implements OnChanges, OnDestroy, OnInit {
   readonly #narrow = linkedSignal(this.narrowInput);
 
   set narrow(value) {
-    this.#narrow.set(value);
+    this.#apply({ narrow: value });
   }
 
   get narrow() {
@@ -133,8 +135,13 @@ export class SidebarComponent implements OnChanges, OnDestroy, OnInit {
     this.visibleChange?.emit(this.#visible());
   });
 
+  readonly #backdropEffect = effect(() => {
+    const open = this.#mobile() && this.#visible();
+    untracked(() => this.#setBackdrop(open));
+  });
+
   set visible(value: boolean) {
-    this.#visible.set(value);
+    this.#apply({ visible: value });
   }
 
   get visible() {
@@ -148,25 +155,7 @@ export class SidebarComponent implements OnChanges, OnDestroy, OnInit {
   readonly visibleChange = output<boolean>();
 
   set sidebarState(value: ISidebarAction) {
-    const newState = value;
-    const wasOpen = this.state().mobile && this.state().visible;
-    if ('toggle' in newState) {
-      if (newState.toggle === 'visible') {
-        newState.visible = !this.state().visible;
-        this.#visible.set(newState.visible);
-      } else if (newState.toggle === 'unfoldable') {
-        newState.unfoldable = !this.state().unfoldable;
-        this.unfoldable.set(newState.unfoldable);
-      }
-    } else if (newState.visible !== undefined) {
-      this.#visible.set(newState.visible && !this.overlaid());
-    }
-    this.state.update((state) => ({ ...state, ...newState }));
-    if (this.state().mobile && this.state().visible) {
-      this.#backdropService.setBackdrop(this);
-    } else if (wasOpen) {
-      this.#backdropService.clearBackdrop();
-    }
+    this.#apply(value);
   }
 
   get sidebarState(): ISidebarAction {
@@ -184,12 +173,9 @@ export class SidebarComponent implements OnChanges, OnDestroy, OnInit {
     return `${parseFloat(breakpointValue.trim()) - 0.02}px`;
   }
 
-  constructor() {
-    this.#backdropService.renderer = this.#renderer;
-  }
-
   readonly hostClasses = computed(() => {
-    const { mobile, visible } = { ...this.sidebarState };
+    const mobile = this.#mobile();
+    const visible = this.#visible();
     const unfoldable = this.unfoldable();
     const placement = this.placement();
     const colorScheme = this.colorScheme();
@@ -210,57 +196,60 @@ export class SidebarComponent implements OnChanges, OnDestroy, OnInit {
 
   ngOnInit(): void {
     this.setInitialState();
-    this.layoutChangeSubscribe();
     this.stateToggleSubscribe();
-    this.#initialized = true;
+    this.layoutChangeSubscribe();
   }
 
   ngOnDestroy(): void {
     this.stateToggleSubscribe(false);
     this.layoutChangeSubscribe(false);
-    if (this.state().mobile && this.state().visible) {
-      this.#backdropService.clearBackdrop();
-    }
+    this.#setBackdrop(false);
     this.#sidebarService.release(this);
   }
 
-  ngOnChanges(changes: SimpleChanges<SidebarComponent>): void {
-    if (!this.#initialized) {
-      return;
-    }
-    const state = this.state();
-    const newState: ISidebarAction = {};
-    for (const [key, change] of [
-      ['narrow', changes.narrowInput],
-      ['unfoldable', changes.unfoldableInput],
-      ['visible', changes.visibleInput]
-    ] as const) {
-      if (change && state[key] !== change.currentValue) {
-        newState[key] = change.currentValue;
-      }
-    }
-    if (Object.keys(newState).length) {
-      this.#sidebarService.toggle({ ...newState, sidebar: this });
-    }
-  }
-
   setInitialState(): void {
-    this.#stateInitial = {
+    this.#sidebarService.toggle({
       narrow: this.#narrow(),
       visible: this.#visible(),
-      unfoldable: this.unfoldable()
-    };
-    this.#sidebarService.toggle({
-      ...this.#stateInitial,
+      unfoldable: this.unfoldable(),
       sidebar: this
     });
+  }
+
+  #apply({ narrow, toggle, unfoldable, visible }: ISidebarAction): void {
+    untracked(() => {
+      if (narrow !== undefined) {
+        this.#narrow.set(narrow);
+      }
+      const nextUnfoldable = toggle === 'unfoldable' || unfoldable === 'toggle' ? !this.unfoldable() : unfoldable;
+      if (nextUnfoldable !== undefined) {
+        this.unfoldable.set(nextUnfoldable);
+      }
+      const nextVisible = toggle === 'visible' || visible === 'toggle' ? !this.#visible() : visible;
+      if (nextVisible !== undefined) {
+        this.#visible.set(nextVisible);
+      }
+    });
+  }
+
+  #setBackdrop(open: boolean): void {
+    if (open && !this.#backdrop) {
+      this.#backdrop = this.#backdropService.setBackdrop('sidebar');
+      this.#backdropClickUnlisten = this.#renderer.listen(this.#backdrop, 'click', () => {
+        this.#sidebarService.toggle({ visible: false, sidebar: this });
+      });
+    } else if (!open && this.#backdrop) {
+      this.#backdropClickUnlisten?.();
+      this.#backdropClickUnlisten = undefined;
+      this.#backdrop = this.#backdropService.clearBackdrop(this.#backdrop);
+    }
   }
 
   private stateToggleSubscribe(subscribe: boolean = true): void {
     if (subscribe) {
       this.#stateToggleSubscription = this.#sidebarService.sidebarState$.subscribe((state) => {
         if (state.sidebar ? this === state.sidebar : this.id() === state.id) {
-          this.sidebarState = { ...state };
+          this.#apply(state);
         }
       });
     } else {
@@ -275,17 +264,15 @@ export class SidebarComponent implements OnChanges, OnDestroy, OnInit {
       const layoutChanges = this.#breakpointObserver.observe([onMobile]);
 
       this.#layoutChangeSubscription = layoutChanges.subscribe((result: BreakpointState) => {
-        const isOnMobile = result.breakpoints[onMobile];
-        const isUnfoldable = isOnMobile ? false : this.unfoldable();
-        if (this.#onMobile !== isOnMobile) {
-          this.#onMobile = isOnMobile;
-          this.#sidebarService.toggle({
-            mobile: isOnMobile,
-            unfoldable: isUnfoldable,
-            visible: isOnMobile ? !isOnMobile : this.#stateInitial.visible,
-            sidebar: this
-          });
+        const mobile = result.breakpoints[onMobile];
+        if (mobile === this.#mobile()) {
+          return;
         }
+        if (mobile) {
+          this.#desktopVisible = this.#visible();
+        }
+        this.#mobile.set(mobile);
+        this.#apply({ visible: mobile ? false : this.#desktopVisible && !this.overlaid() });
       });
     } else {
       this.#layoutChangeSubscription?.unsubscribe();
