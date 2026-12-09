@@ -2,7 +2,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { CarouselControlComponent } from './carousel-control.component';
-import { CarouselService } from '../carousel.service';
+import { CarouselService, ICarouselIndex } from '../carousel.service';
 import { ComponentRef, DebugElement } from '@angular/core';
 import { take } from 'rxjs/operators';
 
@@ -65,13 +65,8 @@ describe('CarouselControlComponent', () => {
   });
 
   it('should play on keyup', async () => {
-    service.carouselIndex$.pipe(take(2)).subscribe((index) => {
-      if (index.active === 0) {
-        expect(index).toEqual({ active: 0, interval: -1, lastItemIndex: -1 });
-      } else {
-        expect(index).toEqual({});
-      }
-    });
+    const emitted: ICarouselIndex[] = [];
+    service.carouselIndex$.pipe(take(2)).subscribe((index) => emitted.push(index));
 
     debugElement.nativeElement.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowLeft' }));
     await fixture.whenStable();
@@ -79,5 +74,6 @@ describe('CarouselControlComponent', () => {
     await fixture.whenStable();
     debugElement.nativeElement.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
     await fixture.whenStable();
+    expect(emitted).toEqual([{}, { active: 0 }]);
   });
 });
