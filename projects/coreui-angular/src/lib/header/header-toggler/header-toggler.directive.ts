@@ -1,12 +1,12 @@
-import { AfterContentInit, Directive, ElementRef, inject, input, Renderer2 } from '@angular/core';
+import { AfterContentInit, Directive, effect, ElementRef, inject, input, Renderer2 } from '@angular/core';
 
 @Directive({
   selector: '[cHeaderToggler]',
   exportAs: 'cHeaderToggler',
   host: {
     '[attr.type]': 'type()',
-    '[aria-label]': 'ariaLabel()',
-    class: 'header-toggler'
+    class: 'header-toggler',
+    'aria-label': 'Toggle navigation'
   }
 })
 export class HeaderTogglerDirective implements AfterContentInit {
@@ -21,11 +21,18 @@ export class HeaderTogglerDirective implements AfterContentInit {
   readonly type = input('button');
 
   /**
-   * Default aria-label attr for header-toggler
+   * Accessible name of the toggler, written when set. Unsetting it keeps the last name.
    * @returns string
-   * @default 'Toggle navigation'
+   * @deprecated 5.7.47. Use `aria-label` instead.
    */
-  readonly ariaLabel = input('Toggle navigation');
+  readonly ariaLabel = input<string>();
+
+  readonly #ariaLabelEffect = effect(() => {
+    const ariaLabel = this.ariaLabel();
+    if (ariaLabel != null) {
+      this.#renderer.setAttribute(this.#hostElement.nativeElement, 'aria-label', ariaLabel);
+    }
+  });
 
   addDefaultIcon(): void {
     const span = this.#renderer.createElement('span');
