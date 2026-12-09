@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 import { take } from 'rxjs';
 import { expect, onTestFinished, vi } from 'vitest';
 
+import { Triggers } from '../../coreui.types';
 import { IntersectionService } from '../../services';
 import { CarouselComponent } from './carousel.component';
 import { CarouselService } from '../carousel.service';
@@ -65,9 +66,13 @@ describe('CarouselComponent', () => {
     const spySet = vi.spyOn(component, 'setTimer');
     const spyReset = vi.spyOn(component, 'resetTimer');
     fixture.nativeElement.dispatchEvent(new Event('mouseenter'));
-    fixture.nativeElement.dispatchEvent(new Event('mouseleave'));
-    expect(spySet).toHaveBeenCalled();
+    await fixture.whenStable();
     expect(spyReset).toHaveBeenCalled();
+    expect(spySet).not.toHaveBeenCalled();
+
+    fixture.nativeElement.dispatchEvent(new Event('mouseleave'));
+    await fixture.whenStable();
+    expect(spySet).toHaveBeenCalled();
   });
 });
 
@@ -76,7 +81,9 @@ describe('CarouselComponent', () => {
     <div [attr.dir]="dir()">
       <c-carousel
         [activeIndex]="activeIndex()"
+        [animate]="animate()"
         [interval]="interval()"
+        [pause]="pause()"
         [touch]="touch()"
         [wrap]="wrap()"
         (itemChange)="changes.push($event)"
@@ -94,8 +101,10 @@ describe('CarouselComponent', () => {
 })
 class CarouselHostComponent {
   readonly activeIndex = signal(0);
+  readonly animate = signal(true);
   readonly dir = signal<string | null>(null);
   readonly interval = signal(-1);
+  readonly pause = signal<Triggers | Triggers[] | false>('hover');
   readonly touch = signal(true);
   readonly wrap = signal(true);
   changes: number[] = [];
@@ -238,6 +247,211 @@ describe('CarouselComponent with items', () => {
     TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: 'server' }] });
     await render();
     expect(observers).toEqual([]);
+  });
+
+  const cycles = async () => {
+    fixture.componentInstance.changes = [];
+    await vi.waitFor(() => expect(fixture.componentInstance.changes.length).toBeGreaterThan(0), { timeout: 3000 });
+  };
+
+  const stays = async () => {
+    fixture.componentInstance.changes = [];
+    await wait(80);
+    expect(fixture.componentInstance.changes).toEqual([]);
+  };
+
+  const hover = async (type: 'mouseenter' | 'mouseleave') => {
+    carousel.dispatchEvent(new Event(type));
+    await fixture.whenStable();
+  };
+
+  const focusHost = async (type: 'focus' | 'blur') => {
+    carousel.dispatchEvent(new FocusEvent(type));
+    await fixture.whenStable();
+  };
+
+  const focusInside = async (type: 'focusin' | 'focusout') => {
+    carousel.querySelector('c-carousel-item')?.dispatchEvent(new FocusEvent(type, { bubbles: true }));
+    await fixture.whenStable();
+  };
+
+  it('should follow pause switched after the first render', async () => {
+    await render((host) => host.interval.set(20));
+    fixture.componentInstance.pause.set(false);
+    await fixture.whenStable();
+    await hover('mouseenter');
+    await cycles();
+
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set(false);
+    });
+    fixture.componentInstance.pause.set('hover');
+    await fixture.whenStable();
+    await hover('mouseenter');
+    await stays();
+  });
+
+  it('should resume when a pause change no longer covers the pointer over the carousel', async () => {
+    await render((host) => host.interval.set(20));
+    await hover('mouseenter');
+    fixture.componentInstance.pause.set(false);
+    await fixture.whenStable();
+    await cycles();
+  });
+
+  it('should stay paused when a pause change still covers the pointer over the carousel', async () => {
+    await render((host) => host.interval.set(20));
+    await hover('mouseenter');
+    fixture.componentInstance.pause.set(['hover', 'focusin']);
+    await fixture.whenStable();
+    await stays();
+  });
+
+  it('should pause when a pause change covers the pointer already over the carousel', async () => {
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set(false);
+    });
+    await hover('mouseenter');
+    await cycles();
+    fixture.componentInstance.pause.set('hover');
+    await fixture.whenStable();
+    await stays();
+  });
+
+  it('should stay paused until every listed trigger clears', async () => {
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set(['hover', 'focusin']);
+    });
+    await hover('mouseenter');
+    await focusInside('focusin');
+    await hover('mouseleave');
+    await stays();
+    await focusInside('focusout');
+    await cycles();
+
+    await hover('mouseenter');
+    await focusInside('focusin');
+    await focusInside('focusout');
+    await stays();
+    await hover('mouseleave');
+    await cycles();
+  });
+
+  it('should not pause on the events of triggers missing from pause', async () => {
+    await render((host) => host.interval.set(20));
+    await focusHost('focus');
+    await focusInside('focusin');
+    await cycles();
+
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set('focus');
+    });
+    await focusInside('focusin');
+    await hover('mouseenter');
+    await cycles();
+
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set('click');
+    });
+    await focusHost('focus');
+    await focusInside('focusin');
+    await hover('mouseenter');
+    await cycles();
+  });
+
+  it('should not restart cycling on blur with pause click', async () => {
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set('click');
+    });
+    intersect([{ isIntersecting: false }] as IntersectionObserverEntry[], {} as IntersectionObserver);
+    await focusHost('blur');
+    await stays();
+  });
+
+  it('should pause while the carousel itself has focus with pause focus', async () => {
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set('focus');
+    });
+    await focusHost('focus');
+    await stays();
+
+    await focusHost('blur');
+    await cycles();
+  });
+
+  it('should pause while focus is inside with pause focusin', async () => {
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set('focusin');
+    });
+    await hover('mouseenter');
+    await cycles();
+
+    await focusInside('focusin');
+    await stays();
+
+    await focusInside('focusout');
+    await cycles();
+  });
+
+  it('should accept pause triggers separated by spaces', async () => {
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set('hover focusin' as Triggers);
+    });
+    await focusInside('focusin');
+    await stays();
+  });
+
+  const transitions = () =>
+    fixture.debugElement
+      .queryAll(By.directive(CarouselItemComponent))
+      .map((item) => (item.nativeElement as HTMLElement).style.transition);
+
+  it('should allow item transitions 500 ms after the first activation', async () => {
+    await render();
+    expect(transitions()).toEqual(['1ms', '1ms', '1ms']);
+    await wait(250);
+    expect(transitions()).toEqual(['1ms', '1ms', '1ms']);
+    service.state = { activeItemIndex: 1 };
+    await wait(350);
+    expect(transitions()).toEqual(['', '', '']);
+  });
+
+  it('should start no item transition timer on the server', async () => {
+    TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: 'server' }] });
+    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+    onTestFinished(() => setTimeoutSpy.mockRestore());
+    await render();
+    expect(setTimeoutSpy.mock.calls.filter(([, delay]) => delay === 500)).toEqual([]);
+  });
+
+  it('should follow animate switched after the first render', async () => {
+    const innerAnimate = () =>
+      (
+        fixture.debugElement.query(By.directive(CarouselInnerComponent)).componentInstance as CarouselInnerComponent
+      ).animate();
+    await render();
+    await wait(600);
+    fixture.componentInstance.animate.set(false);
+    await fixture.whenStable();
+    expect(transitions()).toEqual(['1ms', '1ms', '1ms']);
+    expect(innerAnimate()).toBe(false);
+
+    await render((host) => host.animate.set(false));
+    await wait(600);
+    expect(transitions()).toEqual(['1ms', '1ms', '1ms']);
+    fixture.componentInstance.animate.set(true);
+    await fixture.whenStable();
+    expect(transitions()).toEqual(['', '', '']);
+    expect(innerAnimate()).toBe(true);
   });
 
   it('should swipe to the next and the previous item past 30% of its width', async () => {

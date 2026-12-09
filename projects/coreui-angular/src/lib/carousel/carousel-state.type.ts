@@ -10,7 +10,6 @@ export interface ICarouselOptions {
 
 export interface ICarouselState {
   activeItemIndex?: number;
-  animate?: boolean;
   direction?: 'next' | 'prev';
   interval?: number;
   items?: CarouselItemComponent[];
