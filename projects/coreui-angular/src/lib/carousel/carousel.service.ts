@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, Signal, signal } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { ICarouselState } from './carousel-state.type';
 import { CarouselItemComponent } from './carousel-item/carousel-item.component';
@@ -20,9 +20,10 @@ export class CarouselService {
 
   readonly animating = signal(false);
 
+  animate: Signal<boolean> = signal(true);
+
   #state = <ICarouselState>{
     activeItemIndex: -1,
-    animate: true,
     items: [],
     direction: 'next',
     transition: 'slide',
@@ -86,7 +87,6 @@ export class CarouselService {
   reset(): void {
     this.state = {
       activeItemIndex: -1,
-      animate: true,
       items: [],
       direction: 'next',
       transition: 'slide',

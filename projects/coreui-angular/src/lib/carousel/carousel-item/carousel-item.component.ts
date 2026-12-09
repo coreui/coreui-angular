@@ -9,9 +9,11 @@ import {
   input,
   linkedSignal,
   OnInit,
+  PLATFORM_ID,
   signal,
   untracked
 } from '@angular/core';
+import { isPlatformServer } from '@angular/common';
 
 import { CarouselService } from '../carousel.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -27,13 +29,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   host: {
     class: 'carousel-item',
     '[class]': 'hostClasses()',
-    '[attr.role]': 'role()'
+    '[attr.role]': 'role()',
+    '[style.transition]': 'transitionOverride()'
   }
 })
 export class CarouselItemComponent implements OnInit {
   readonly #elementRef = inject(ElementRef<HTMLElement>);
   readonly #destroyRef = inject(DestroyRef);
   readonly #carouselService = inject(CarouselService);
+  readonly #isServer = isPlatformServer(inject(PLATFORM_ID));
 
   #timeoutId?: ReturnType<typeof setTimeout> | undefined;
   #rafId?: ReturnType<typeof requestAnimationFrame> | undefined;
@@ -61,16 +65,12 @@ export class CarouselItemComponent implements OnInit {
    */
   readonly role = input('group');
 
-  constructor() {
-    this.#elementRef.nativeElement.style.transition = '1ms';
-  }
-
   ngOnInit(): void {
     this.#carouselService.carouselIndex$.pipe(takeUntilDestroyed(this.#destroyRef)).subscribe((nextIndex) => {
       if ('active' in nextIndex) {
-        if (this.#carouselService.state.animate && this.#elementRef.nativeElement.style.transition !== '') {
+        if (!this.#isServer && !this.#settled() && this.#timeoutId === undefined) {
           this.#timeoutId = setTimeout(() => {
-            this.#elementRef.nativeElement.style.transition = '';
+            this.#settled.set(true);
             this.#timeoutId = undefined;
           }, 500);
         }
@@ -89,6 +89,12 @@ export class CarouselItemComponent implements OnInit {
       }
     });
   }
+
+  readonly #settled = signal(false);
+
+  protected readonly transitionOverride = computed(() =>
+    this.#settled() && this.#carouselService.animate() ? null : '1ms'
+  );
 
   protected readonly hostClasses = computed(() => {
     const order = this.orderClassName();

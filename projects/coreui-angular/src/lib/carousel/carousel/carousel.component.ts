@@ -1,6 +1,7 @@
 import {
   AfterContentInit,
   Component,
+  computed,
   DestroyRef,
   effect,
   ElementRef,
@@ -10,13 +11,15 @@ import {
   numberAttribute,
   OnDestroy,
   OnInit,
-  output
+  output,
+  signal,
+  untracked
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, fromEvent, merge } from 'rxjs';
 import { filter, map, switchMap, take, takeUntil } from 'rxjs/operators';
 
-import { IListenersConfig, IntersectionService, ListenersService } from '../../services';
+import { IntersectionService } from '../../services';
 
 import { Triggers } from '../../coreui.types';
 import { ThemeDirective } from '../../shared/theme.directive';
@@ -27,12 +30,18 @@ import { CarouselConfig } from '../carousel.config';
   selector: 'c-carousel',
   template: '<ng-content />',
   styleUrls: ['./carousel.component.scss'],
-  providers: [CarouselService, ListenersService],
+  providers: [CarouselService],
   hostDirectives: [{ directive: ThemeDirective, inputs: ['dark'] }],
   exportAs: 'cCarousel',
   host: {
     class: 'carousel slide',
-    '[class.carousel-fade]': 'transition() === "crossfade" && animate()'
+    '[class.carousel-fade]': 'transition() === "crossfade" && animate()',
+    '(mouseenter)': 'hovered.set(true)',
+    '(mouseleave)': 'hovered.set(false)',
+    '(focusin)': 'focusWithin.set(true)',
+    '(focusout)': 'focusWithin.set(false)',
+    '(focus)': 'focused.set(true)',
+    '(blur)': 'focused.set(false)'
   }
 })
 export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
@@ -41,10 +50,10 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   readonly #hostElement = inject(ElementRef);
   readonly #carouselService = inject(CarouselService);
   readonly #intersectionService = inject(IntersectionService);
-  readonly #listenersService = inject(ListenersService);
 
   constructor() {
     this.loadConfig();
+    this.#carouselService.animate = this.animate.asReadonly();
   }
 
   loadConfig() {
@@ -66,8 +75,9 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   });
 
   /**
-   * Carousel automatically starts cycle items.
+   * Animates the change of the active item, slide or crossfade. When false, items change without animation.
    * @returns boolean
+   * @default true
    */
   readonly animateInput = input<boolean>(true, { alias: 'animate' });
 
@@ -104,6 +114,25 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
    * @returns Triggers | Triggers[] | false
    */
   readonly pause = input<Triggers | Triggers[] | false>('hover');
+
+  protected readonly hovered = signal(false);
+  protected readonly focusWithin = signal(false);
+  protected readonly focused = signal(false);
+
+  readonly #paused = computed(() => {
+    const pause = this.pause();
+    const triggers: string[] = !pause ? [] : Array.isArray(pause) ? pause : pause.split(' ');
+    return (
+      (triggers.includes('hover') && this.hovered()) ||
+      (triggers.includes('focusin') && this.focusWithin()) ||
+      (triggers.includes('focus') && this.focused())
+    );
+  });
+
+  readonly #pauseEffect = effect(() => {
+    const paused = this.#paused();
+    untracked(() => (paused ? this.resetTimer() : this.setTimer()));
+  });
 
   /**
    * Support left/right swipe interactions on touchscreen devices.
@@ -142,37 +171,16 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
 
   ngOnDestroy(): void {
     this.resetTimer();
-    this.clearListeners();
   }
 
   ngAfterContentInit(): void {
     this.intersectionServiceSubscribe();
     this.#carouselService.state = {
       activeItemIndex: this.activeIndex(),
-      animate: this.animate(),
       interval: this.interval(),
       transition: this.transition()
     };
-    this.setListeners();
     this.swipeSubscribe();
-  }
-
-  private setListeners(): void {
-    const config: IListenersConfig = {
-      hostElement: this.#hostElement,
-      trigger: this.pause() || [],
-      callbackOff: () => {
-        this.setTimer();
-      },
-      callbackOn: () => {
-        this.resetTimer();
-      }
-    };
-    this.#listenersService.setListeners(config);
-  }
-
-  private clearListeners(): void {
-    this.#listenersService.clearListeners();
   }
 
   set visible(value) {
