@@ -990,6 +990,29 @@ describe('CarouselComponent with items', () => {
     ]);
   });
 
+  it('should leave the transitions of the item content to the content', async () => {
+    itemTransition('transform 0.6s ease-in-out');
+    const [first, second] = await renderSettled();
+
+    service.state = { direction: 'next', activeItemIndex: 1 };
+    await nextFrame();
+    const content = document.createElement('span');
+    second.append(content);
+    content.dispatchEvent(new Event('transitionstart', { bubbles: true }));
+    expect(service.animating()).toBe(false);
+    second.dispatchEvent(new Event('transitionstart'));
+    content.dispatchEvent(new Event('transitionend', { bubbles: true }));
+    await fixture.whenStable();
+    expect(service.animating()).toBe(true);
+    expect(second.className).toBe('carousel-item carousel-item-next carousel-item-start');
+
+    second.dispatchEvent(new Event('transitionend'));
+    first.dispatchEvent(new Event('transitionend'));
+    await fixture.whenStable();
+    expect(service.animating()).toBe(false);
+    expect([first.className, second.className]).toEqual(['carousel-item d-none', 'carousel-item active']);
+  });
+
   it('should wait for transitionend when the items have a transition', async () => {
     itemTransition('transform 0.6s ease-in-out');
     const [first, second] = await renderSettled();

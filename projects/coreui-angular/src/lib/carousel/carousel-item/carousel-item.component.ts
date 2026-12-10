@@ -117,6 +117,7 @@ export class CarouselItemComponent implements OnInit {
     const active = this.active();
     const prevActive = untracked(this.prevActive);
     const direction = this.#carouselService.state?.direction;
+    const host: HTMLElement = this.#elementRef.nativeElement;
 
     this.activeClass.set(prevActive);
 
@@ -124,19 +125,25 @@ export class CarouselItemComponent implements OnInit {
       this.orderClassName.set(`carousel-item-${direction}`);
     }
 
-    const handleTransitionStart = () => {
-      if (active) {
-        this.#carouselService.animating.set(true);
-      }
-    };
-
-    const handleTransitionEnd = () => {
+    const finishChange = () => {
       if (active) {
         this.#carouselService.animating.set(false);
       }
       this.directionClassName.set('');
       this.orderClassName.set('');
       this.activeClass.set(active);
+    };
+
+    const handleTransitionStart = ({ target }: TransitionEvent) => {
+      if (active && target === host) {
+        this.#carouselService.animating.set(true);
+      }
+    };
+
+    const handleTransitionEnd = ({ target }: TransitionEvent) => {
+      if (target === host) {
+        finishChange();
+      }
     };
 
     if (prevActive || active) {
@@ -146,22 +153,22 @@ export class CarouselItemComponent implements OnInit {
 
       this.#rafId = requestAnimationFrame(() => {
         this.#rafId = undefined;
-        if (!getTransitionDurationFromElement(this.#elementRef.nativeElement)) {
-          handleTransitionEnd();
+        if (!getTransitionDurationFromElement(host)) {
+          finishChange();
           return;
         }
         //  reflow is necessary to proper transition
-        void this.#elementRef.nativeElement.offsetHeight;
+        void host.offsetHeight;
         this.directionClassName.set(`carousel-item-${direction === 'next' ? 'start' : 'end'}`);
       });
     }
 
-    this.#elementRef.nativeElement.addEventListener('transitionstart', handleTransitionStart);
-    this.#elementRef.nativeElement.addEventListener('transitionend', handleTransitionEnd);
+    host.addEventListener('transitionstart', handleTransitionStart);
+    host.addEventListener('transitionend', handleTransitionEnd);
 
     OnCleanup(() => {
-      this.#elementRef.nativeElement.removeEventListener('transitionstart', handleTransitionStart);
-      this.#elementRef.nativeElement.removeEventListener('transitionend', handleTransitionEnd);
+      host.removeEventListener('transitionstart', handleTransitionStart);
+      host.removeEventListener('transitionend', handleTransitionEnd);
     });
   });
 }
