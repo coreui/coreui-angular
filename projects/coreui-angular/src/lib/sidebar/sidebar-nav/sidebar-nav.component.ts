@@ -100,12 +100,6 @@ export class SidebarNavGroupComponent implements OnInit, OnDestroy {
   readonly dropdownMode = input<'path' | 'none' | 'close'>('path');
 
   /**
-   * Sets the group's initial expanded state.
-   * @returns boolean
-   */
-  readonly show = input<boolean>();
-
-  /**
    * Renders the group's nested nav in compact mode.
    * @returns boolean
    */
