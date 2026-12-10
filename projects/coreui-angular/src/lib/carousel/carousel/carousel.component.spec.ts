@@ -939,4 +939,70 @@ describe('CarouselComponent with items', () => {
     expect(first.classList.contains('active')).toBe(false);
     expect(first.classList.contains('d-none')).toBe(true);
   });
+
+  const itemTransition = (transition: string) => {
+    const style = document.createElement('style');
+    style.textContent = `c-carousel-item { transition: ${transition}; }`;
+    document.head.append(style);
+    onTestFinished(() => style.remove());
+  };
+
+  const nextFrame = async () => {
+    await fixture.whenStable();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await fixture.whenStable();
+  };
+
+  const renderSettled = async () => {
+    await render();
+    await nextFrame();
+    const elements = fixture.debugElement
+      .queryAll(By.directive(CarouselItemComponent))
+      .map((item) => item.nativeElement as HTMLElement);
+    elements[0].dispatchEvent(new Event('transitionend'));
+    await wait(600);
+    return elements;
+  };
+
+  it('should finish the item change at once when the items have no transition', async () => {
+    itemTransition('none');
+    const [first, second, third] = await renderSettled();
+    expect(first.className).toBe('carousel-item active');
+
+    service.state = { direction: 'next', activeItemIndex: 1 };
+    await nextFrame();
+    expect([first.className, second.className]).toEqual(['carousel-item d-none', 'carousel-item active']);
+
+    service.state = { direction: 'next', activeItemIndex: 2 };
+    await nextFrame();
+    expect([first.className, second.className, third.className]).toEqual([
+      'carousel-item d-none',
+      'carousel-item d-none',
+      'carousel-item active'
+    ]);
+
+    service.state = { direction: 'prev', activeItemIndex: 1 };
+    await nextFrame();
+    expect([first.className, second.className, third.className]).toEqual([
+      'carousel-item d-none',
+      'carousel-item active',
+      'carousel-item d-none'
+    ]);
+  });
+
+  it('should wait for transitionend when the items have a transition', async () => {
+    itemTransition('transform 0.6s ease-in-out');
+    const [first, second] = await renderSettled();
+    expect(first.className).toBe('carousel-item active');
+
+    service.state = { direction: 'next', activeItemIndex: 1 };
+    await nextFrame();
+    expect(second.className).toBe('carousel-item carousel-item-next carousel-item-start');
+    expect(first.className).toBe('carousel-item active carousel-item-start');
+
+    second.dispatchEvent(new Event('transitionend'));
+    first.dispatchEvent(new Event('transitionend'));
+    await fixture.whenStable();
+    expect([first.className, second.className]).toEqual(['carousel-item d-none', 'carousel-item active']);
+  });
 });
