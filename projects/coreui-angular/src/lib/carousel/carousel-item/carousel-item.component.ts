@@ -16,6 +16,7 @@ import {
 import { isPlatformServer } from '@angular/common';
 
 import { CarouselService } from '../carousel.service';
+import getTransitionDurationFromElement from '../../utilities/getTransitionDurationFromElement';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
@@ -123,19 +124,6 @@ export class CarouselItemComponent implements OnInit {
       this.orderClassName.set(`carousel-item-${direction}`);
     }
 
-    if (prevActive || active) {
-      if (this.#rafId) {
-        cancelAnimationFrame(this.#rafId);
-      }
-
-      this.#rafId = requestAnimationFrame(() => {
-        //  reflow is necessary to proper transition
-        void this.#elementRef.nativeElement.offsetHeight;
-        this.directionClassName.set(`carousel-item-${direction === 'next' ? 'start' : 'end'}`);
-        this.#rafId = undefined;
-      });
-    }
-
     const handleTransitionStart = () => {
       if (active) {
         this.#carouselService.animating.set(true);
@@ -150,6 +138,23 @@ export class CarouselItemComponent implements OnInit {
       this.orderClassName.set('');
       this.activeClass.set(active);
     };
+
+    if (prevActive || active) {
+      if (this.#rafId) {
+        cancelAnimationFrame(this.#rafId);
+      }
+
+      this.#rafId = requestAnimationFrame(() => {
+        this.#rafId = undefined;
+        if (!getTransitionDurationFromElement(this.#elementRef.nativeElement)) {
+          handleTransitionEnd();
+          return;
+        }
+        //  reflow is necessary to proper transition
+        void this.#elementRef.nativeElement.offsetHeight;
+        this.directionClassName.set(`carousel-item-${direction === 'next' ? 'start' : 'end'}`);
+      });
+    }
 
     this.#elementRef.nativeElement.addEventListener('transitionstart', handleTransitionStart);
     this.#elementRef.nativeElement.addEventListener('transitionend', handleTransitionEnd);
