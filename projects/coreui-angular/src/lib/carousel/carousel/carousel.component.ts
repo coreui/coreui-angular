@@ -54,6 +54,7 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   constructor() {
     this.loadConfig();
     this.#carouselService.animate = this.animate.asReadonly();
+    this.#carouselService.interval = this.interval.asReadonly();
   }
 
   loadConfig() {
@@ -125,14 +126,11 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   });
 
   readonly #cycleEffect = effect(() => {
-    const interval = this.interval();
     const paused = this.#paused();
+    this.interval();
     this.#visible();
     this.direction();
-    untracked(() => {
-      this.#carouselService.state = { interval };
-      paused ? this.resetTimer() : this.setTimer();
-    });
+    untracked(() => (paused ? this.resetTimer() : this.setTimer()));
   });
 
   /**
@@ -177,7 +175,6 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
     this.intersectionServiceSubscribe();
     this.#carouselService.state = {
       activeItemIndex: this.activeIndex(),
-      interval: this.interval(),
       transition: this.transition()
     };
     this.swipeSubscribe();

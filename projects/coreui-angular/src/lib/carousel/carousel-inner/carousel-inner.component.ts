@@ -28,7 +28,7 @@ export class CarouselInnerComponent implements AfterContentInit, AfterContentChe
 
   readonly activeIndex = signal<number | undefined>(undefined);
   readonly animate = computed(() => this.#carouselService.animate());
-  readonly interval = signal<number>(0);
+  readonly interval = computed(() => this.#carouselService.interval());
   readonly slide = signal({ left: true });
   readonly transition = signal('crossfade');
 
@@ -36,9 +36,9 @@ export class CarouselInnerComponent implements AfterContentInit, AfterContentChe
     return { left: this.slide().left, type: this.transition() };
   });
 
-  readonly ariaLive = computed(() => {
-    return this.interval() ? 'off' : 'polite';
-  });
+  readonly ariaLive = computed(() =>
+    this.interval() > 0 || this.contentItems().some((item) => item.interval() > 0) ? 'off' : 'polite'
+  );
 
   readonly contentItems = contentChildren(CarouselItemComponent);
   readonly #prevContentItems = signal<CarouselItemComponent[]>([]);
@@ -54,7 +54,6 @@ export class CarouselInnerComponent implements AfterContentInit, AfterContentChe
     const nextDirection = state?.direction;
     if (this.activeIndex() !== nextIndex) {
       this.activeIndex.set(state?.activeItemIndex);
-      this.interval.set(state?.interval ?? 0);
       this.slide.set({ left: nextDirection === 'next' });
       this.transition.set(state?.transition ?? 'slide');
     }

@@ -7,6 +7,7 @@ import { expect, onTestFinished, vi } from 'vitest';
 import { Triggers } from '../../coreui.types';
 import { IntersectionService } from '../../services';
 import { CarouselComponent } from './carousel.component';
+import { CarouselConfig } from '../carousel.config';
 import { CarouselService } from '../carousel.service';
 import { CarouselIndicatorsComponent } from '../carousel-indicators/carousel-indicators.component';
 import { CarouselInnerComponent } from '../carousel-inner/carousel-inner.component';
@@ -112,6 +113,20 @@ class CarouselHostComponent {
   readonly wrap = signal(true);
   changes: number[] = [];
 }
+
+@Component({
+  template: `
+    <c-carousel>
+      <c-carousel-inner>
+        <c-carousel-item>A</c-carousel-item>
+        <c-carousel-item>B</c-carousel-item>
+      </c-carousel-inner>
+    </c-carousel>
+  `,
+  imports: [CarouselComponent, CarouselInnerComponent, CarouselItemComponent],
+  providers: [{ provide: CarouselConfig, useValue: Object.assign(new CarouselConfig(), { interval: 3000 }) }]
+})
+class CarouselConfigHostComponent {}
 
 describe('CarouselComponent with items', () => {
   let fixture: ComponentFixture<CarouselHostComponent>;
@@ -496,10 +511,54 @@ describe('CarouselComponent with items', () => {
     }
   });
 
-  it('should pass an interval change to the service state', async () => {
-    await render((host) => host.interval.set(20));
-    await changeInterval(30);
-    expect(service.state.interval).toBe(30);
+  const ariaLive = () => carousel.querySelector('c-carousel-inner')?.getAttribute('aria-live');
+
+  it('should set aria-live from the autoplay setting', async () => {
+    for (const [interval, itemIntervals, expected] of [
+      [-1, [-1, -1, -1], 'polite'],
+      [0, [-1, -1, -1], 'polite'],
+      [-1, [0, 0, 0], 'polite'],
+      [5000, [-1, -1, -1], 'off'],
+      [-1, [-1, 5000, -1], 'off'],
+      [0, [-1, 5000, -1], 'off']
+    ] as const) {
+      await render((host) => {
+        host.interval.set(interval);
+        host.itemIntervals.set([...itemIntervals]);
+      });
+      expect(ariaLive()).toBe(expected);
+    }
+  });
+
+  it('should follow an interval change in aria-live at once', async () => {
+    await render((host) => host.interval.set(0));
+    expect(ariaLive()).toBe('polite');
+    await changeInterval(5000);
+    expect(ariaLive()).toBe('off');
+    await changeInterval(-1);
+    expect(ariaLive()).toBe('polite');
+    fixture.componentInstance.itemIntervals.set([-1, 5000, -1]);
+    await fixture.whenStable();
+    expect(ariaLive()).toBe('off');
+    fixture.componentInstance.itemIntervals.set([-1, -1, -1]);
+    await fixture.whenStable();
+    expect(ariaLive()).toBe('polite');
+  });
+
+  it('should set aria-live off for an interval from CarouselConfig', async () => {
+    const configFixture = TestBed.createComponent(CarouselConfigHostComponent);
+    await configFixture.whenStable();
+    expect(configFixture.nativeElement.querySelector('c-carousel-inner').getAttribute('aria-live')).toBe('off');
+  });
+
+  it('should follow the carousel interval in CarouselInnerComponent.interval', async () => {
+    await render((host) => host.interval.set(5000));
+    const inner: CarouselInnerComponent = fixture.debugElement.query(
+      By.directive(CarouselInnerComponent)
+    ).componentInstance;
+    expect(inner.interval()).toBe(5000);
+    await changeInterval(6000);
+    expect(inner.interval()).toBe(6000);
   });
 
   it('should cycle with item intervals while the carousel interval is off', async () => {

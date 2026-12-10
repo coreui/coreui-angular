@@ -11,7 +11,6 @@ export interface ICarouselOptions {
 export interface ICarouselState {
   activeItemIndex?: number;
   direction?: 'next' | 'prev';
-  interval?: number;
   items?: CarouselItemComponent[];
   transition?: 'slide' | 'crossfade';
 }
