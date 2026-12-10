@@ -16,6 +16,7 @@ import {
 import { isPlatformServer } from '@angular/common';
 
 import { CarouselService } from '../carousel.service';
+import { runningTransitions } from '../../shared/transition.utils';
 import getTransitionDurationFromElement from '../../utilities/getTransitionDurationFromElement';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -146,6 +147,20 @@ export class CarouselItemComponent implements OnInit {
       }
     };
 
+    let transitionRan = false;
+
+    const handleTransitionRun = ({ target }: TransitionEvent) => {
+      if (target === host) {
+        transitionRan = true;
+      }
+    };
+
+    const handleTransitionCancel = ({ target }: TransitionEvent) => {
+      if (target === host && transitionRan && !runningTransitions(host).length) {
+        finishChange();
+      }
+    };
+
     if (prevActive || active) {
       if (this.#rafId) {
         cancelAnimationFrame(this.#rafId);
@@ -163,12 +178,16 @@ export class CarouselItemComponent implements OnInit {
       });
     }
 
+    host.addEventListener('transitionrun', handleTransitionRun);
     host.addEventListener('transitionstart', handleTransitionStart);
     host.addEventListener('transitionend', handleTransitionEnd);
+    host.addEventListener('transitioncancel', handleTransitionCancel);
 
     OnCleanup(() => {
+      host.removeEventListener('transitionrun', handleTransitionRun);
       host.removeEventListener('transitionstart', handleTransitionStart);
       host.removeEventListener('transitionend', handleTransitionEnd);
+      host.removeEventListener('transitioncancel', handleTransitionCancel);
     });
   });
 }

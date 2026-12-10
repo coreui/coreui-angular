@@ -1,5 +1,5 @@
 /// <reference types="vitest/globals" />
-import { afterTransitions } from './transition.utils';
+import { afterTransitions, runningTransitions } from './transition.utils';
 
 const fakeAnimations = (element: Element) => {
   const running: Animation[] = [];
@@ -123,5 +123,28 @@ describe('afterTransitions', () => {
   it('should ignore animations that are not transitions', async () => {
     fakeAnimations(element)('animation');
     await expect(afterTransitions(element)).resolves.toBeUndefined();
+  });
+});
+
+describe('runningTransitions', () => {
+  let element: HTMLDivElement;
+
+  beforeEach(() => {
+    element = document.createElement('div');
+  });
+
+  it('should be empty when the element has no getAnimations', () => {
+    Object.defineProperty(element, 'getAnimations', { value: undefined });
+    expect(runningTransitions(element)).toEqual([]);
+  });
+
+  it('should list the transitions of the element itself, without other animations', () => {
+    const start = fakeAnimations(element);
+    start();
+    start('animation');
+    start();
+    const getAnimations = vi.spyOn(element, 'getAnimations');
+    expect(runningTransitions(element).map((animation) => 'transitionProperty' in animation)).toEqual([true, true]);
+    expect(getAnimations).toHaveBeenCalledWith();
   });
 });
