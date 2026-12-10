@@ -20,12 +20,13 @@ export class CarouselService {
 
   animate: Signal<boolean> = signal(true);
 
+  interval: Signal<number> = signal(-1);
+
   #state = <ICarouselState>{
     activeItemIndex: -1,
     items: [],
     direction: 'next',
-    transition: 'slide',
-    interval: 0
+    transition: 'slide'
   };
 
   get state(): ICarouselState {
@@ -81,8 +82,7 @@ export class CarouselService {
       activeItemIndex: -1,
       items: [],
       direction: 'next',
-      transition: 'slide',
-      interval: 0
+      transition: 'slide'
     };
   }
 }
