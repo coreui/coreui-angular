@@ -89,7 +89,8 @@ export class SidebarNavGroupComponent implements OnInit, OnDestroy {
   /**
    * Determines when an inactive `c-sidebar-nav-group` closes.
    * - `path`: on an active route change only
-   * - `close`: when another group is clicked
+   * - `close`: on an active route change, and when a click opens another group at its level.
+   *   The click leaves a group matching the active route open.
    * - `none`: never, the group stays open — it stops reacting to the route altogether,
    *   so a matching route neither opens it on init nor on a later navigation.
    *
@@ -299,7 +300,8 @@ export class SidebarNavComponent implements OnChanges {
   /**
    * Determines when an inactive `c-sidebar-nav-group` closes.
    * - `path`: on an active route change only
-   * - `close`: when another group is clicked
+   * - `close`: on an active route change, and when a click opens another group at its level.
+   *   The click leaves a group matching the active route open.
    * - `none`: never, the group stays open — it stops reacting to the route altogether,
    *   so a matching route neither opens it on init nor on a later navigation.
    *

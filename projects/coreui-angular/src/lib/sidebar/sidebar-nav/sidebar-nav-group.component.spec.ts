@@ -227,6 +227,15 @@ describe('SidebarNavGroupComponent dropdownMode', () => {
     expect(component.open()).toBe(false);
   });
 
+  it('should close on a non-matching route for close', async () => {
+    const component = await createGroup('close');
+    expect(component.open()).toBe(true);
+
+    await router.navigate(['/charts']);
+    await fixture.whenStable();
+    expect(component.open()).toBe(false);
+  });
+
   it('should expose a state set by the route on its toggle', async () => {
     await createGroup('path');
     const toggler: HTMLElement = fixture.nativeElement.querySelector('.nav-group-toggle');
