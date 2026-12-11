@@ -990,6 +990,103 @@ describe('CarouselComponent with items', () => {
     ]);
   });
 
+  it('should leave the transitions of the item content to the content', async () => {
+    itemTransition('transform 0.6s ease-in-out');
+    const [first, second] = await renderSettled();
+
+    service.state = { direction: 'next', activeItemIndex: 1 };
+    await nextFrame();
+    const content = document.createElement('span');
+    second.append(content);
+    content.dispatchEvent(new Event('transitionstart', { bubbles: true }));
+    expect(service.animating()).toBe(false);
+    second.dispatchEvent(new Event('transitionrun'));
+    second.dispatchEvent(new Event('transitionstart'));
+    content.dispatchEvent(new Event('transitionend', { bubbles: true }));
+    content.dispatchEvent(new Event('transitioncancel', { bubbles: true }));
+    await fixture.whenStable();
+    expect(service.animating()).toBe(true);
+    expect(second.className).toBe('carousel-item carousel-item-next carousel-item-start');
+
+    first.dispatchEvent(new Event('transitionend'));
+    expect(service.animating()).toBe(true);
+    second.dispatchEvent(new Event('transitionend'));
+    await fixture.whenStable();
+    expect(service.animating()).toBe(false);
+    expect([first.className, second.className]).toEqual(['carousel-item d-none', 'carousel-item active']);
+
+    first.dispatchEvent(new Event('transitionstart'));
+    expect(service.animating()).toBe(false);
+  });
+
+  it('should finish the item change when the item transitions are cancelled', async () => {
+    itemTransition('transform 0.6s ease-in-out');
+    const [first, second, third] = await renderSettled();
+
+    service.state = { direction: 'next', activeItemIndex: 1 };
+    await nextFrame();
+    first.dispatchEvent(new Event('transitionrun'));
+    second.dispatchEvent(new Event('transitionrun'));
+    second.dispatchEvent(new Event('transitionstart'));
+    first.dispatchEvent(new Event('transitioncancel'));
+    expect(service.animating()).toBe(true);
+    second.dispatchEvent(new Event('transitioncancel'));
+    await fixture.whenStable();
+    expect(service.animating()).toBe(false);
+    expect([first.className, second.className]).toEqual(['carousel-item d-none', 'carousel-item active']);
+
+    service.state = { direction: 'next', activeItemIndex: 2 };
+    await nextFrame();
+    expect(third.className).toBe('carousel-item carousel-item-next carousel-item-start');
+  });
+
+  it('should wait for the transition that replaced a cancelled one', async () => {
+    itemTransition('transform 0.6s ease-in-out');
+    const [first, second] = await renderSettled();
+
+    service.state = { direction: 'next', activeItemIndex: 1 };
+    await nextFrame();
+    first.dispatchEvent(new Event('transitionrun'));
+    second.dispatchEvent(new Event('transitionrun'));
+    second.dispatchEvent(new Event('transitionstart'));
+    first.getAnimations = () => [{ animationName: 'spin' }] as unknown as Animation[];
+    second.getAnimations = () => [{ transitionProperty: 'transform' }] as unknown as Animation[];
+    first.dispatchEvent(new Event('transitioncancel'));
+    second.dispatchEvent(new Event('transitioncancel'));
+    await fixture.whenStable();
+    expect(service.animating()).toBe(true);
+    expect([first.className, second.className]).toEqual([
+      'carousel-item d-none',
+      'carousel-item carousel-item-next carousel-item-start'
+    ]);
+
+    second.dispatchEvent(new Event('transitionend'));
+    await fixture.whenStable();
+    expect(service.animating()).toBe(false);
+    expect(second.className).toBe('carousel-item active');
+  });
+
+  it('should ignore the cancel of a transition from the previous change of the item', async () => {
+    itemTransition('transform 0.6s ease-in-out');
+    const [first] = await renderSettled();
+
+    service.state = { direction: 'next', activeItemIndex: 1 };
+    await nextFrame();
+    first.dispatchEvent(new Event('transitionrun'));
+    first.dispatchEvent(new Event('transitionend'));
+    await fixture.whenStable();
+
+    service.state = { direction: 'prev', activeItemIndex: 0 };
+    await fixture.whenStable();
+    const content = document.createElement('span');
+    first.append(content);
+    content.dispatchEvent(new Event('transitionrun', { bubbles: true }));
+    first.getAnimations = () => [];
+    first.dispatchEvent(new Event('transitioncancel'));
+    await nextFrame();
+    expect(first.className).toBe('carousel-item carousel-item-prev carousel-item-end');
+  });
+
   it('should wait for transitionend when the items have a transition', async () => {
     itemTransition('transform 0.6s ease-in-out');
     const [first, second] = await renderSettled();
