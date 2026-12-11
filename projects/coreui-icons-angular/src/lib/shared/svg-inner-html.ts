@@ -14,11 +14,11 @@ const throws = (call: () => void): boolean => {
 
 /**
  * Gives `<svg>` elements an `innerHTML` setter when setting it throws, as in the server DOM of
- * `@angular/platform-server` (domino throws `NotYetImplemented`): the markup is parsed in a `template` element, its
- * `script` elements are dropped, as the browser does not run scripts set through `innerHTML`, and its nodes replace the
- * svg's children. The setter goes on the prototype of the svg element, so it serves every document that shares that
- * prototype. HTML elements outside `foreignObject` stay inside the svg, while the browser moves them out when it parses
- * the page.
+ * `@angular/platform-server` (domino throws `NotYetImplemented`).
+ * The setter parses the markup in a `template` element and drops its `script` elements,
+ * as the browser runs no scripts set through `innerHTML`. The parsed nodes replace the svg's children.
+ * The setter goes on the svg element prototype, so it serves every document sharing that prototype.
+ * HTML elements outside `foreignObject` stay inside the svg. The browser moves them out when it parses the page.
  * @param document the document to create the probe svg in
  */
 export const patchSvgInnerHtml = (document: Document): void => {
