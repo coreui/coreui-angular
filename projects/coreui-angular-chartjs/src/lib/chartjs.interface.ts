@@ -59,23 +59,23 @@ export interface IChartjs<TType extends ChartType = ChartType, TData = DefaultDa
   width?: number;
 
   /**
-   * Puts the chart in the wrapper div.
+   * Adds the `chart-wrapper` class to the host.
    * @default true
    */
   wrapper?: boolean;
 
   /**
-   * Proxy for Chart.js getDatasetAtEvent. Calls with dataset and triggering event.
+   * Emits on canvas click, with the clicked elements. Empty when none.
    */
   getDatasetAtEvent: EventEmitter<any>;
 
   /**
-   * Proxy for Chart.js getElementAtEvent. Calls with single element array and triggering event.
+   * Emits on canvas click, with the clicked element in an array. Empty when none.
    */
   getElementAtEvent: EventEmitter<any>;
 
   /**
-   * Proxy for Chart.js getElementsAtEvent. Calls with element array and triggering event.
+   * Emits on canvas click, with the clicked elements. Empty when none.
    */
   getElementsAtEvent: EventEmitter<any>;
 

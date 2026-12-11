@@ -12,37 +12,37 @@ import { NumberOfColumns } from './row.type';
 })
 export class RowDirective {
   /**
-   * Number of columns/offset/order on extra small devices (<576px).
+   * Number of columns per row on extra small devices (<576px).
    * @returns NumberOfColumns
    */
   readonly xs = input<NumberOfColumns>();
 
   /**
-   * Number of columns/offset/order on small devices (<768px).
+   * Number of columns per row on small devices (<768px).
    * @returns NumberOfColumns
    */
   readonly sm = input<NumberOfColumns>();
 
   /**
-   * Number of columns/offset/order on medium devices (<992px).
+   * Number of columns per row on medium devices (<992px).
    * @returns NumberOfColumns
    */
   readonly md = input<NumberOfColumns>();
 
   /**
-   * Number of columns/offset/order on large devices (<1200px).
+   * Number of columns per row on large devices (<1200px).
    * @returns NumberOfColumns
    */
   readonly lg = input<NumberOfColumns>();
 
   /**
-   * Number of columns/offset/order on X-Large devices (<1400px).
+   * Number of columns per row on X-Large devices (<1400px).
    * @returns NumberOfColumns
    */
   readonly xl = input<NumberOfColumns>();
 
   /**
-   * Number of columns/offset/order on XX-Large devices (≥1400px).
+   * Number of columns per row on XX-Large devices (≥1400px).
    * @returns NumberOfColumns
    */
   readonly xxl = input<NumberOfColumns>();

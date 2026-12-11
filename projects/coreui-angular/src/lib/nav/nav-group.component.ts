@@ -66,7 +66,7 @@ export class NavGroupComponent {
   readonly visible = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
   /**
-   * Emits on visibility change.
+   * Emits when a toggler click opens or closes the group.
    * @returns boolean
    */
   readonly visibleChange = output<boolean>();

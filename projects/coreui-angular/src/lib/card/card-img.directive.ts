@@ -6,7 +6,7 @@ import { computed, Directive, input } from '@angular/core';
 })
 export class CardImgDirective {
   /**
-   * Image at the top or bottom, or overlaid across the card.
+   * Image position in the card. Without it, overlaid across the card.
    * @returns 'top' | 'bottom' | 'start' | 'end' | undefined
    */
   readonly orientation = input<'top' | 'bottom' | 'start' | 'end' | undefined>(undefined, { alias: 'cCardImg' });

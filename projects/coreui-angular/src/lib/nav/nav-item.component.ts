@@ -19,7 +19,7 @@ export class NavItemComponent {
   readonly active = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
   /**
-   * Disabled attribute of the nav link rendered for `href`.
+   * Disables the nav link rendered for `href`.
    * @returns boolean
    * @default false
    */

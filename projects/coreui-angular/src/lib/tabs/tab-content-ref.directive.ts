@@ -30,7 +30,7 @@ export class TabContentRefDirective implements OnChanges, OnDestroy {
   #tabServiceSubscription!: Subscription;
 
   /**
-   * Template ref.
+   * `c-tab-content` the tab controls.
    * @returns TemplateRef
    */
   @Input('cTabContent') tabContentRef!: any;

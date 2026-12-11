@@ -83,7 +83,7 @@ export class CollapseDirective implements OnDestroy {
   readonly navbar = input(false, { transform: booleanAttribute });
 
   /**
-   * Emits on visibility change.
+   * Emits the transition phase: `'opening'` or `'collapsing'` at its start, `'open'` or `'collapsed'` at its end.
    * @returns string
    */
   readonly collapseChange = output<string>();

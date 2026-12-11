@@ -65,7 +65,7 @@ export class ProgressBarDirective {
   readonly precision = input(0, { transform: numberAttribute });
 
   /**
-   * Percent value of the progress bar.
+   * Value of the progress bar, from 0 to `max`.
    * @returns number
    * @default 0
    */

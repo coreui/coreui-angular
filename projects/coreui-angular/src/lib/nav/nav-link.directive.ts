@@ -55,7 +55,7 @@ export class NavLinkDirective implements OnDestroy {
   readonly active = input<boolean>();
 
   /**
-   * Disabled attribute of the host.
+   * Disables the link. Form elements get `disabled`, others `aria-disabled` and `tabindex="-1"`.
    * @returns boolean
    * @default false
    */

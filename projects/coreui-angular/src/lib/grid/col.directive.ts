@@ -16,7 +16,7 @@ export type ColOrderType =
 })
 export class ColDirective {
   /**
-   * Number of columns/offset/order on extra small devices (<576px).
+   * Number of columns on extra small devices (<576px).
    * @returns 'auto' | number |  boolean
    * @default false
    */
@@ -30,35 +30,35 @@ export class ColDirective {
   readonly xs = input(false, { transform: this.coerceInput });
 
   /**
-   * Number of columns/offset/order on small devices (<768px).
+   * Number of columns on small devices (<768px).
    * @returns 'auto' | number |  boolean
    * @default false
    */
   readonly sm = input(false, { transform: this.coerceInput });
 
   /**
-   * Number of columns/offset/order on medium devices (<992px).
+   * Number of columns on medium devices (<992px).
    * @returns 'auto' | number |  boolean
    * @default false
    */
   readonly md = input(false, { transform: this.coerceInput });
 
   /**
-   * Number of columns/offset/order on large devices (<1200px).
+   * Number of columns on large devices (<1200px).
    * @returns 'auto' | number |  boolean
    * @default false
    */
   readonly lg = input(false, { transform: this.coerceInput });
 
   /**
-   * Number of columns/offset/order on X-Large devices (<1400px).
+   * Number of columns on X-Large devices (<1400px).
    * @returns 'auto' | number |  boolean
    * @default false
    */
   readonly xl = input(false, { transform: this.coerceInput });
 
   /**
-   * Number of columns/offset/order on XX-Large devices (≥1400px).
+   * Number of columns on XX-Large devices (≥1400px).
    * @returns 'auto' | number |  boolean
    * @default false
    */

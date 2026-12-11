@@ -77,7 +77,7 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
   readonly backdrop = input<boolean | 'static'>(true);
 
   /**
-   * Element to append the modal to: an HTML element or a function returning one.
+   * Element to append the modal to with `portal`: an HTML element or a function returning one.
    * @since 5.7.20
    * @returns Element | (() => Element | null) | null
    * @default document.body

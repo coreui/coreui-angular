@@ -70,7 +70,7 @@ export class OffcanvasComponent implements OnInit, OnDestroy {
   readonly backdrop = input<boolean | 'static'>(true);
 
   /**
-   * Element to append the offcanvas to: an HTML element or a function returning one.
+   * Element to append the offcanvas to with `portal`: an HTML element or a function returning one.
    * @since 5.7.21
    * @returns Element | (() => Element | null) | null
    * @default document.body
@@ -108,7 +108,7 @@ export class OffcanvasComponent implements OnInit, OnDestroy {
   readonly responsive = input<(boolean | 'sm' | 'md' | 'lg' | 'xl' | 'xxl') | undefined>(true);
 
   /**
-   * HTML id. Required for programmatic visibility change.
+   * HTML id. `OffcanvasService` actions can target the offcanvas by it.
    * @returns string
    */
   readonly id = input(`offcanvas-${this.placement()}-${nextId++}`);

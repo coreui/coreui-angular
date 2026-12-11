@@ -58,7 +58,7 @@ export class ToastComponent implements OnInit, OnDestroy {
   readonly toasterService = inject(ToasterService);
 
   /**
-   * Toast created dynamically by `ToasterService`, not declared in the template.
+   * Toast created by `ToasterComponent.addToast()`, not declared in the template.
    * @returns boolean
    */
   readonly dynamic = input<boolean>();

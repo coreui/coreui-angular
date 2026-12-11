@@ -30,7 +30,7 @@ export class BreadcrumbItemComponent {
   readonly url = input<string | any[]>();
 
   /**
-   * Extra HTML attributes of the link.
+   * Extra HTML attributes of the link, or of the `<span>` of an active item.
    * @returns INavAttributes
    */
   readonly attribs = input<INavAttributes>();
@@ -47,7 +47,7 @@ export class BreadcrumbItemComponent {
   });
 
   /**
-   * Some `NavigationExtras` props for the inner `[routerLink]` directive and `routerLinkActiveOptions`.
+   * Some `NavigationExtras` props for the inner `[routerLink]` directive.
    * @returns INavLinkProps
    */
   readonly linkProps = input<INavLinkProps>();

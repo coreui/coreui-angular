@@ -31,7 +31,7 @@ export class SpinnerComponent {
   readonly size = input<'sm'>();
 
   /**
-   * Button variant: outlined or ghost.
+   * Spinner variant.
    * @returns 'border' | 'grow'
    * @default 'border'
    */

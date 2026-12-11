@@ -127,25 +127,25 @@ export class ChartjsComponent implements OnDestroy {
   readonly width = input(null, { transform: (value) => numberAttribute(value, undefined) });
 
   /**
-   * Puts the chart in the wrapper div.
+   * Adds the `chart-wrapper` class to the host.
    * @returns boolean
    * @default true
    */
   readonly wrapper = input(true, { transform: booleanAttribute });
 
-  /** Emits on click of a chart element, with an array of the clicked elements.
+  /** Emits on canvas click, with the clicked elements. Empty when none.
    * @returns InteractionItem[]
    * @see https://www.chartjs.org/docs/latest/developers/api.html#getelementsateventformode
    */
   readonly getDatasetAtEvent = output<InteractionItem[]>();
 
-  /** Emits on click of a chart element, with an array of the clicked element.
+  /** Emits on canvas click, with the clicked element in an array. Empty when none.
    * @returns InteractionItem[]
    * @see https://www.chartjs.org/docs/latest/developers/api.html#getelementsateventformode
    */
   readonly getElementAtEvent = output<InteractionItem[]>();
 
-  /** Emits on click of a chart element, with an array of the clicked elements.
+  /** Emits on canvas click, with the clicked elements. Empty when none.
    * @returns InteractionItem[]
    * @see https://www.chartjs.org/docs/latest/developers/api.html#getelementsateventformode
    */
