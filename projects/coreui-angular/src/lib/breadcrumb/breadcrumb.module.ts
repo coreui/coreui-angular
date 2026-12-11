@@ -4,7 +4,6 @@ import { NgModule } from '@angular/core';
 import { BreadcrumbComponent } from './breadcrumb/breadcrumb.component';
 import { BreadcrumbItemComponent } from './breadcrumb-item/breadcrumb-item.component';
 import { BreadcrumbRouterComponent } from './breadcrumb-router/breadcrumb-router.component';
-import { BreadcrumbRouterService } from './breadcrumb-router/breadcrumb-router.service';
 
 @NgModule({
   imports: [
@@ -16,7 +15,6 @@ import { BreadcrumbRouterService } from './breadcrumb-router/breadcrumb-router.s
     BreadcrumbComponent,
     BreadcrumbItemComponent,
     BreadcrumbRouterComponent
-  ],
-  providers: [BreadcrumbRouterService]
+  ]
 })
 export class BreadcrumbModule {}

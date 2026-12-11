@@ -1,8 +1,12 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivationEnd, Router, RouterModule, Routes } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { ActivationEnd, provideRouter, Router, RouterModule, Routes } from '@angular/router';
 import { expect } from 'vitest';
 
 import { SidebarNavHelper } from './sidebar-nav.service';
+import { SidebarModule } from '../sidebar.module';
+import { SidebarNavComponent } from './sidebar-nav.component';
 
 describe('SidebarNavHelper', () => {
   let service: SidebarNavHelper;
@@ -121,5 +125,26 @@ describe('SidebarNavHelper', () => {
 
   it('should return each class of the icon', () => {
     expect(service.getIconClass({ icon: 'fa  fa-ban' })).toEqual({ 'nav-icon': true, fa: true, 'fa-ban': true });
+  });
+});
+
+@Component({
+  template: '<c-sidebar-nav [navItems]="[]" />',
+  imports: [SidebarModule]
+})
+class ModuleSidebarNavComponent {}
+
+describe('SidebarNavHelper with SidebarModule', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([])]
+    });
+  });
+
+  it('should give c-sidebar-nav of a component that imports SidebarModule the root helper', async () => {
+    const fixture = TestBed.createComponent(ModuleSidebarNavComponent);
+    await fixture.whenStable();
+    const sidebarNav: SidebarNavComponent = fixture.debugElement.query(By.directive(SidebarNavComponent)).componentInstance;
+    expect(sidebarNav.helper).toBe(TestBed.inject(SidebarNavHelper));
   });
 });

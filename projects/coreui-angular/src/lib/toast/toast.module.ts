@@ -4,7 +4,6 @@ import { ToastContentComponent } from './toast/toast-content.component';
 import { ToastHeaderComponent } from './toast-header/toast-header.component';
 import { ToastBodyComponent } from './toast-body/toast-body.component';
 import { ToasterComponent } from './toaster/toaster.component';
-import { ToasterService } from './toaster/toaster.service';
 import { ToasterHostDirective } from './toaster/toaster-host.directive';
 import { ToastCloseDirective } from './toast-close.directive';
 
@@ -18,7 +17,6 @@ import { ToastCloseDirective } from './toast-close.directive';
     ToasterComponent,
     ToasterHostDirective
   ],
-  providers: [ToasterService],
   exports: [
     ToastBodyComponent,
     ToastComponent,

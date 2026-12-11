@@ -5,7 +5,6 @@ import { DropdownHeaderDirective } from './dropdown-header/dropdown-header.direc
 import { DropdownItemDirective } from './dropdown-item/dropdown-item.directive';
 import { DropdownItemPlainDirective } from './dropdown-item/dropdown-item-plain.directive';
 import { DropdownMenuDirective } from './dropdown-menu/dropdown-menu.directive';
-import { DropdownService } from './dropdown.service';
 import { DropdownCloseDirective } from './dropdown-close/dropdown-close.directive';
 
 @NgModule({
@@ -28,7 +27,6 @@ import { DropdownCloseDirective } from './dropdown-close/dropdown-close.directiv
     DropdownItemPlainDirective,
     DropdownMenuDirective,
     DropdownToggleDirective
-  ],
-  providers: [DropdownService]
+  ]
 })
 export class DropdownModule {}
