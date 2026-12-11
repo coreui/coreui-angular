@@ -9,7 +9,8 @@
       type="button"
       (click)="onClick(i)"
       [class]="{ active: activeItem === i }"
-      [aria-current]="activeItem === i ? 'true' : null">
+      [aria-current]="activeItem === i ? 'true' : null"
+      [aria-label]="'Slide ' + (i + 1)">
     </button>
   }
 </ng-template>
