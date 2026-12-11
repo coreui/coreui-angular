@@ -7,7 +7,6 @@ import { CarouselIndicatorsComponent } from './carousel-indicators/carousel-indi
 import { CarouselInnerComponent } from './carousel-inner/carousel-inner.component';
 import { CarouselItemComponent } from './carousel-item/carousel-item.component';
 import { CarouselService } from './carousel.service';
-import { CarouselConfig } from './carousel.config';
 
 @NgModule({
   imports: [
@@ -18,7 +17,7 @@ import { CarouselConfig } from './carousel.config';
     CarouselInnerComponent,
     CarouselItemComponent
   ],
-  providers: [CarouselService, CarouselConfig],
+  providers: [CarouselService],
   exports: [
     CarouselComponent,
     CarouselCaptionComponent,

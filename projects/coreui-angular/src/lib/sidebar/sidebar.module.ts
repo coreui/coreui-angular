@@ -13,7 +13,6 @@ import {
   SidebarNavComponent,
   SidebarNavDividerComponent,
   SidebarNavGroupComponent,
-  SidebarNavHelper,
   SidebarNavIconPipe,
   SidebarNavItemClassPipe,
   SidebarNavLabelComponent,
@@ -52,6 +51,6 @@ import {
     SidebarHeaderComponent,
     SidebarFooterComponent
   ],
-  providers: [SidebarNavHelper, SidebarNavGroupService]
+  providers: [SidebarNavGroupService]
 })
 export class SidebarModule {}
