@@ -50,33 +50,33 @@ export class ChartjsComponent implements OnDestroy {
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
   /**
-   * Enables custom html based tooltips instead of standard tooltips.
+   * Enables custom HTML tooltips instead of standard ones.
    * @returns boolean
    * @default true
    */
   readonly customTooltips = input(true, { transform: booleanAttribute });
 
   /**
-   * The data object that is passed into the Chart.js chart (more info).
+   * Data object passed to the Chart.js chart.
    * @returns ChartData
    * @default { labels: [], datasets: [] }
    */
   readonly data = input<ChartData>();
 
   /**
-   * A fallback when the canvas cannot be rendered. Can be used for accessible chart descriptions.
+   * Fallback when the canvas cannot render. Usable for accessible chart descriptions.
    */
   // @Input() fallbackContent?: TemplateRef<any>;
 
   /**
-   * Height attribute applied to the rendered canvas.
+   * Height attribute of the rendered canvas.
    * @returns number | undefined
    * @default null
    */
   readonly height = input(null, { transform: (value) => numberAttribute(value, undefined) });
 
   /**
-   * ID attribute applied to the rendered canvas.
+   * ID attribute of the rendered canvas.
    * @returns string
    * @default 'c-chartjs-' + nextId
    */
@@ -87,7 +87,7 @@ export class ChartjsComponent implements OnDestroy {
   }
 
   /**
-   * The options object that is passed into the Chart.js chart.
+   * Options object passed to the Chart.js chart.
    * @returns ChartOptions | undefined
    * @default {}
    */
@@ -99,14 +99,14 @@ export class ChartjsComponent implements OnDestroy {
   readonly options: WritableSignal<ChartOptions | undefined> = linkedSignal(this.optionsInput);
 
   /**
-   * The plugins array that is passed into the Chart.js chart
+   * Plugins array passed to the Chart.js chart.
    * @returns Plugin[]
    * @default []
    */
   readonly plugins: InputSignal<Plugin[]> = input<Plugin[]>([]);
 
   /**
-   * If true, will tear down and redraw chart on all updates.
+   * Tears down and redraws the chart on every update.
    * @returns boolean
    * @default false
    */
@@ -120,38 +120,38 @@ export class ChartjsComponent implements OnDestroy {
   readonly type = input<ChartType>('bar');
 
   /**
-   * Width attribute applied to the rendered canvas.
+   * Width attribute of the rendered canvas.
    * @returns number | undefined
    * @default null
    */
   readonly width = input(null, { transform: (value) => numberAttribute(value, undefined) });
 
   /**
-   * Put the chart into the wrapper div element.
+   * Puts the chart in the wrapper div.
    * @returns boolean
    * @default true
    */
   readonly wrapper = input(true, { transform: booleanAttribute });
 
-  /** Event emitted on click of a chart element. Contains an array of the clicked elements.
+  /** Emits on click of a chart element, with an array of the clicked elements.
    * @returns InteractionItem[]
    * @see https://www.chartjs.org/docs/latest/developers/api.html#getelementsateventformode
    */
   readonly getDatasetAtEvent = output<InteractionItem[]>();
 
-  /** Event emitted on click of a chart element. Contains an array of the clicked element.
+  /** Emits on click of a chart element, with an array of the clicked element.
    * @returns InteractionItem[]
    * @see https://www.chartjs.org/docs/latest/developers/api.html#getelementsateventformode
    */
   readonly getElementAtEvent = output<InteractionItem[]>();
 
-  /** Event emitted on click of a chart element. Contains an array of the clicked elements.
+  /** Emits on click of a chart element, with an array of the clicked elements.
    * @returns InteractionItem[]
    * @see https://www.chartjs.org/docs/latest/developers/api.html#getelementsateventformode
    */
   readonly getElementsAtEvent = output<InteractionItem[]>();
 
-  /** Emits the Chart.js chart instance after it is created. Can be used to access Chart.js directly on the chart instance.
+  /** Emits the Chart.js chart instance after it is created. For direct access to Chart.js.
    * @returns ChartJS | undefined
    * @see https://www.chartjs.org/docs/latest/developers/api.html#chart-instance-methods
    */
