@@ -915,6 +915,18 @@ describe('CarouselComponent with items', () => {
     expect(fixture.componentInstance.changes).toEqual([2]);
   });
 
+  it('should name the default indicators by slide number', async () => {
+    await render();
+    const indicators: HTMLButtonElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('.carousel-indicators button')
+    );
+    expect(indicators.map((indicator) => indicator.getAttribute('aria-label'))).toEqual([
+      'Slide 1',
+      'Slide 2',
+      'Slide 3'
+    ]);
+  });
+
   it('should mark the carousel animating during the item transition and settle the classes after it', async () => {
     await render();
     const [first, second] = fixture.debugElement
