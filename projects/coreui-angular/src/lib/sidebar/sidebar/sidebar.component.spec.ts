@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, effect, inject, signal, Type, viewChild } from '@angular/core';
+import { Component, effect, inject, input, signal, Type, untracked, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
@@ -605,6 +605,79 @@ class EffectHostComponent {
   });
 }
 
+@Component({ selector: 'c-sidebar-neighbour', template: '' })
+class SidebarNeighbourComponent {
+  readonly #service = inject(SidebarService);
+  readonly trigger = input(0);
+
+  readonly #toggleEffect = effect(() => {
+    if (this.trigger() > 0) {
+      untracked(() => this.#service.toggle({ toggle: 'visible', id: 's1' }));
+    }
+  });
+}
+
+@Component({
+  template: `
+    <c-sidebar id="s1" [visible]="visible()" (visibleChange)="emissions.push($event)" />
+    <c-sidebar-neighbour [trigger]="trigger()" />
+  `,
+  imports: [SidebarComponent, SidebarNeighbourComponent]
+})
+class NeighbourSidebarComponent {
+  readonly visible = signal(false);
+  readonly trigger = signal(0);
+  readonly emissions: boolean[] = [];
+}
+
+@Component({
+  template: `
+    <c-sidebar id="other" />
+    @if (shown()) {
+      <c-sidebar id="s1" [visible]="visible()" (visibleChange)="emissions.push($event)" />
+    }
+  `,
+  imports: [SidebarComponent]
+})
+class LateSidebarComponent {
+  readonly shown = signal(false);
+  readonly visible = signal(true);
+  readonly emissions: boolean[] = [];
+}
+
+@Component({
+  template: '<c-sidebar id="s1" [visible]="preference()" (visibleChange)="saved.push($event)" />',
+  imports: [SidebarComponent]
+})
+class PreferenceSidebarComponent {
+  readonly preference = signal(false);
+  readonly saved: boolean[] = [];
+}
+
+@Component({
+  template: '<c-sidebar id="s1" visible (visibleChange)="open = $event" />',
+  imports: [SidebarComponent]
+})
+class MirroredSidebarComponent {
+  open = false;
+}
+
+@Component({
+  template: '<c-sidebar id="s1" visible="false" (visibleChange)="open = $event" />',
+  imports: [SidebarComponent]
+})
+class MirroredClosedSidebarComponent {
+  open = true;
+}
+
+@Component({
+  template: '<span id="open">{{ open }}</span><c-sidebar id="s1" [(visible)]="open" />',
+  imports: [SidebarComponent]
+})
+class TwoWayFieldSidebarComponent {
+  open = true;
+}
+
 describe('SidebarComponent single state', () => {
   let layout: Subject<boolean>;
   let fixture: ComponentFixture<unknown>;
@@ -704,7 +777,7 @@ describe('SidebarComponent single state', () => {
         ...OPEN,
         backdrop: 0,
         v: true,
-        emissions: [true]
+        emissions: []
       });
     });
 
@@ -714,7 +787,7 @@ describe('SidebarComponent single state', () => {
       expect(view(element, sidebar)).toEqual({ ...OPEN, backdrop: 0 });
     });
 
-    it('should emit once at start, per toggle and per two-way change, and never for narrow', async () => {
+    it('should emit once per toggle and setter, and never at start, for a page write or for narrow', async () => {
       const { host } = await mount(ControlledSidebarComponent);
       const atStart = [...host.emissions];
       await act({ toggle: 'visible', id: 's1' });
@@ -728,11 +801,11 @@ describe('SidebarComponent single state', () => {
       sidebarRefs()[0].componentInstance.visible = true;
       await settle();
       expect([atStart, afterToggle, afterPage, afterNarrow, host.emissions]).toEqual([
-        [false],
-        [false, true],
-        [false, true, false],
-        [false, true, false],
-        [false, true, false, true]
+        [],
+        [true],
+        [true],
+        [true],
+        [true, true]
       ]);
     });
 
@@ -742,6 +815,274 @@ describe('SidebarComponent single state', () => {
       host.visible.set(false);
       await settle();
       expect(view(element, sidebar)).toEqual({ ...OPEN, backdrop: 0 });
+    });
+  });
+
+  describe('visibleChange', () => {
+    const toggle = () => act({ toggle: 'visible', id: 's1' });
+
+    const mountOneWay = (start: boolean) =>
+      mount(ControlledSidebarComponent, (h) => {
+        h.twoWay = false;
+        h.visible.set(start);
+      });
+
+    it.each([false, true])('should not emit the late page echoes of two own toggles from %s', async (start) => {
+      const { host, sidebar } = await mountOneWay(start);
+      const before = host.emissions.length;
+      await toggle();
+      await toggle();
+      host.visible.set(!start);
+      await settle();
+      const replayed = sidebar.visible;
+      host.visible.set(start);
+      await settle();
+      expect({ emissions: host.emissions.slice(before), replayed, visible: sidebar.visible }).toEqual({
+        emissions: [!start, start],
+        replayed: !start,
+        visible: start
+      });
+    });
+
+    it.each([false, true])('should not emit the late page echoes of three own toggles from %s', async (start) => {
+      const { host, sidebar } = await mountOneWay(start);
+      const before = host.emissions.length;
+      await toggle();
+      await toggle();
+      await toggle();
+      for (const echo of [!start, start, !start]) {
+        host.visible.set(echo);
+        await settle();
+      }
+      expect({ emissions: host.emissions.slice(before), visible: sidebar.visible }).toEqual({
+        emissions: [!start, start, !start],
+        visible: !start
+      });
+    });
+
+    it.each([false, true])(
+      'should end at the last page write when late echoes arrive out of order from %s',
+      async (start) => {
+        const { host, sidebar } = await mountOneWay(start);
+        const before = host.emissions.length;
+        await toggle();
+        await toggle();
+        for (const echo of [start, !start]) {
+          host.visible.set(echo);
+          await settle();
+        }
+        expect({ emissions: host.emissions.slice(before), visible: sidebar.visible }).toEqual({
+          emissions: [!start, start],
+          visible: !start
+        });
+      }
+    );
+
+    it.each([false, true])('should not emit when the page writes [visible] from %s', async (start) => {
+      const { host, sidebar } = await mount(ControlledSidebarComponent, (h) => h.visible.set(start));
+      const before = host.emissions.length;
+      await toggle();
+      host.visible.set(start);
+      await settle();
+      const back = sidebar.visible;
+      host.visible.set(!start);
+      await settle();
+      expect({ emissions: host.emissions.slice(before), back, visible: sidebar.visible }).toEqual({
+        emissions: [!start],
+        back: start,
+        visible: !start
+      });
+    });
+
+    it.each([false, true])(
+      'should emit both own changes under a [visible] the page never writes from %s',
+      async (start) => {
+        const { host } = await mountOneWay(start);
+        const before = host.emissions.length;
+        await toggle();
+        await toggle();
+        expect(host.emissions.slice(before)).toEqual([!start, start]);
+      }
+    );
+
+    it.each([false, true])('should emit an own toggle after the page changed the sidebar from %s', async (start) => {
+      const { host, sidebar } = await mountOneWay(start);
+      const before = host.emissions.length;
+      await toggle();
+      await toggle();
+      host.visible.set(!start);
+      await settle();
+      const changedByPage = sidebar.visible;
+      await toggle();
+      expect({ emissions: host.emissions.slice(before), changedByPage, visible: sidebar.visible }).toEqual({
+        emissions: [!start, start, start],
+        changedByPage: !start,
+        visible: start
+      });
+    });
+
+    it.each([false, true])(
+      'should emit an own toggle that follows a page write in the same pass from %s',
+      async (start) => {
+        const { host, sidebar } = await mount(NeighbourSidebarComponent, (h) => h.visible.set(start));
+        const before = host.emissions.length;
+        host.visible.set(!start);
+        host.trigger.set(1);
+        await settle();
+        expect({ emissions: host.emissions.slice(before), visible: sidebar.visible }).toEqual({
+          emissions: [start],
+          visible: start
+        });
+      }
+    );
+
+    it.each([false, true])(
+      'should not emit when a toggle and a page write in one turn end at the value the page has from %s',
+      async (start) => {
+        const { host, sidebar } = await mountOneWay(start);
+        await toggle();
+        const before = host.emissions.length;
+        service.toggle({ toggle: 'visible', id: 's1' });
+        host.visible.set(!start);
+        await settle();
+        expect({ emissions: host.emissions.slice(before), visible: sidebar.visible }).toEqual({
+          emissions: [],
+          visible: !start
+        });
+      }
+    );
+
+    it.each([false, true])(
+      'should emit the final value once for three own toggles in one turn from %s',
+      async (start) => {
+        const { host, sidebar } = await mountOneWay(start);
+        const before = host.emissions.length;
+        service.toggle({ toggle: 'visible', id: 's1' });
+        service.toggle({ toggle: 'visible', id: 's1' });
+        service.toggle({ toggle: 'visible', id: 's1' });
+        await settle();
+        expect({ emissions: host.emissions.slice(before), visible: sidebar.visible }).toEqual({
+          emissions: [!start],
+          visible: !start
+        });
+      }
+    );
+
+    it.each([false, true])('should not emit two own toggles in one turn from %s', async (start) => {
+      const { host, sidebar } = await mountOneWay(start);
+      const before = host.emissions.length;
+      service.toggle({ toggle: 'visible', id: 's1' });
+      service.toggle({ toggle: 'visible', id: 's1' });
+      await settle();
+      expect({ emissions: host.emissions.slice(before), visible: sidebar.visible }).toEqual({
+        emissions: [],
+        visible: start
+      });
+    });
+
+    it.each([false, true])('should not emit an own write of the current value %s', async (start) => {
+      const { host, sidebar } = await mount(ControlledSidebarComponent, (h) => h.visible.set(start));
+      const before = host.emissions.length;
+      await act({ visible: start, id: 's1' });
+      sidebar.visible = start;
+      await settle();
+      expect(host.emissions.slice(before)).toEqual([]);
+    });
+
+    it.each([false, true])('should emit each own write on desktop once from %s', async (start) => {
+      const { host, sidebar } = await mount(ControlledSidebarComponent, (h) => h.visible.set(start));
+      const log: Record<string, boolean[]> = {};
+      const step = async (name: string, run: () => void) => {
+        const before = host.emissions.length;
+        run();
+        await settle();
+        log[name] = host.emissions.slice(before);
+      };
+      await step('setter', () => (sidebar.visible = !start));
+      await step('sidebarState', () => (sidebar.sidebarState = { visible: start }));
+      await step('state.set', () => sidebar.state.set({ visible: !start }));
+      await step('state.update', () => sidebar.state.update((state) => ({ ...state, visible: start })));
+      await step('service', () => service.toggle({ visible: !start, sidebar }));
+      expect(log).toEqual({
+        setter: [!start],
+        sidebarState: [start],
+        'state.set': [!start],
+        'state.update': [start],
+        service: [!start]
+      });
+    });
+
+    it('should emit each own change on mobile once', async () => {
+      const { host } = await mount(ControlledSidebarComponent, (h) => h.visible.set(true));
+      const log: Record<string, boolean[]> = {};
+      const step = async (name: string, run: () => void) => {
+        const before = host.emissions.length;
+        run();
+        await settle();
+        log[name] = host.emissions.slice(before);
+      };
+      await step('to mobile', () => layout.next(true));
+      await step('toggler on mobile', () => service.toggle({ toggle: 'visible', id: 's1' }));
+      await step('backdrop click', () => backdrops()[0]?.click());
+      await step('to desktop', () => layout.next(false));
+      expect(log).toEqual({
+        'to mobile': [false],
+        'toggler on mobile': [true],
+        'backdrop click': [false],
+        'to desktop': [true]
+      });
+    });
+
+    it.each([true, false])('should not emit at start on desktop with [visible] %s', async (visible) => {
+      const { host, sidebar } = await mount(ControlledSidebarComponent, (h) => h.visible.set(visible));
+      expect({ emissions: host.emissions, visible: sidebar.visible }).toEqual({ emissions: [], visible });
+    });
+
+    it('should not emit at start on mobile when the page keeps the sidebar closed', async () => {
+      const { host, sidebar } = await mount(ControlledSidebarComponent, undefined, new BehaviorSubject(true));
+      expect({ emissions: host.emissions, visible: sidebar.visible }).toEqual({ emissions: [], visible: false });
+    });
+
+    it.each([true, false])(
+      'should not emit for a sidebar created later inside @if with [visible] %s',
+      async (visible) => {
+        const { host } = await mount(LateSidebarComponent, (h) => h.visible.set(visible));
+        host.shown.set(true);
+        await settle();
+        expect({ emissions: host.emissions, visibles: visibles() }).toEqual({
+          emissions: [],
+          visibles: [false, visible]
+        });
+      }
+    );
+
+    it.each([true, false])(
+      'should keep a preference %s that the page loads into [visible] after start',
+      async (preference) => {
+        const { host, sidebar } = await mount(PreferenceSidebarComponent, (h) => h.preference.set(!preference));
+        host.preference.set(preference);
+        await settle();
+        expect({ saved: host.saved, visible: sidebar.visible }).toEqual({ saved: [], visible: preference });
+      }
+    );
+
+    it.each([
+      { attribute: 'visible', type: MirroredSidebarComponent as Type<{ open: boolean }>, open: false, visible: true },
+      {
+        attribute: 'visible="false"',
+        type: MirroredClosedSidebarComponent as Type<{ open: boolean }>,
+        open: true,
+        visible: false
+      }
+    ])('should not report the start value of a static $attribute attribute', async ({ type, open, visible }) => {
+      const { host, sidebar } = await mount(type);
+      expect({ open: host.open, visible: sidebar.visible }).toEqual({ open, visible });
+    });
+
+    it('should render the page field that a mobile start closes through a two-way binding', async () => {
+      const { host } = await mount(TwoWayFieldSidebarComponent, undefined, new BehaviorSubject(true));
+      const text = (fixture.nativeElement as HTMLElement).querySelector('#open')?.textContent?.trim();
+      expect({ open: host.open, text }).toEqual({ open: false, text: 'false' });
     });
   });
 

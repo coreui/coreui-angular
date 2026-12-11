@@ -131,8 +131,16 @@ export class SidebarComponent implements OnDestroy, OnInit {
 
   readonly #visible = linkedSignal(this.visibleInput);
 
+  readonly #pageVisible = linkedSignal(this.visibleInput);
+
   readonly #visibleEffect = effect(() => {
-    this.visibleChange?.emit(this.#visible());
+    const visible = this.#visible();
+    untracked(() => {
+      if (visible !== this.#pageVisible()) {
+        this.#pageVisible.set(visible);
+        this.visibleChange?.emit(visible);
+      }
+    });
   });
 
   readonly #backdropEffect = effect(() => {
@@ -149,7 +157,8 @@ export class SidebarComponent implements OnDestroy, OnInit {
   }
 
   /**
-   * Event emitted on visibility change.
+   * Event emitted when the sidebar changes its own visibility (toggler, backdrop click, breakpoint, setters, `SidebarService`).
+   * Not emitted for `[visible]` changes by the page or for the start value.
    * @returns boolean
    */
   readonly visibleChange = output<boolean>();
