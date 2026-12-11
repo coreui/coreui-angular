@@ -54,14 +54,14 @@ export class CarouselItemComponent implements OnInit {
   readonly active = linkedSignal(this.activeInput);
 
   /**
-   * Time delay before cycling to the next item. If -1, uses carousel interval value.
+   * Delay before cycling to the next item. `-1` uses the carousel `interval`.
    * @returns number
    * @default -1
    */
   readonly interval = input<number>(-1);
 
   /**
-   * Carousel item role.
+   * Role of the item.
    * @returns string
    * @default 'group'
    */
