@@ -35,7 +35,7 @@ export class TabPanelComponent implements OnInit {
   readonly #elementRef = inject(ElementRef);
 
   /**
-   * aria-labelledby attribute
+   * `aria-labelledby` attribute.
    * @returns string | null | undefined
    * @default id of the `cTab` with the same `itemKey`, otherwise `{c-tabs id}-tab-{itemKey}`
    */
@@ -44,7 +44,7 @@ export class TabPanelComponent implements OnInit {
   });
 
   /**
-   * Element id attribute
+   * Element id attribute.
    * @returns string | null | undefined
    * @default `{c-tabs id}-panel-{itemKey}`
    */
@@ -65,21 +65,21 @@ export class TabPanelComponent implements OnInit {
   readonly role = input('tabpanel');
 
   /**
-   * tabindex attribute.
+   * `tabindex` attribute.
    * @returns number
    * @default 0
    */
   readonly tabindex = input(0, { transform: numberAttribute });
 
   /**
-   * Enable fade in transition.
+   * Fade-in transition.
    * @returns boolean
    * @default true
    */
   readonly transition = input(true);
 
   /**
-   * visible change output
+   * Emits on visibility change.
    * @returns VisibleChangeEvent
    */
   readonly visibleChange = output<VisibleChangeEvent>();

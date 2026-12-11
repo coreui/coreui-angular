@@ -8,7 +8,7 @@ import { Alignment } from '../coreui.types';
 })
 export class AlignDirective {
   /**
-   * Set vertical alignment of inline, inline-block, inline-table, and table cell elements
+   * Vertical alignment of inline, inline-block, inline-table and table cell elements.
    * @returns Alignment | undefined
    */
   readonly align = input<Alignment | undefined>(undefined, { alias: 'cAlign' });

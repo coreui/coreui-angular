@@ -18,7 +18,7 @@ import { ButtonDirective } from './button.directive';
 })
 export class ButtonCloseDirective extends ButtonDirective {
   /**
-   * Change the default color to white.
+   * White instead of the default color.
    * @returns boolean
    * @deprecated 5.0.0. Use `cButtonClose dark` instead.
    */

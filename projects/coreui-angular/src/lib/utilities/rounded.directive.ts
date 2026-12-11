@@ -8,7 +8,7 @@ import { Rounded } from './rounded.type';
 })
 export class RoundedDirective {
   /**
-   * Set border radius variant and radius size
+   * Border radius variant and size.
    * @returns Rounded
    */
   readonly cRounded = input<Rounded>(true);

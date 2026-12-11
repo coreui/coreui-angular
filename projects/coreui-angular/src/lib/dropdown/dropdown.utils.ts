@@ -2,7 +2,7 @@ const FORM_CONTROL_SELECTOR =
   'input:not([type="button"]):not([type="image"]):not([type="reset"]):not([type="submit"]), select, textarea';
 
 /**
- * Whether the event target types or selects natively, so dropdown key handling must leave it alone.
+ * Whether the target types or selects natively. Dropdown key handling leaves it alone.
  */
 export const isEditableTarget = (target: EventTarget | null): boolean => {
   if (!(target instanceof Element)) {

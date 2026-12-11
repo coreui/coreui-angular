@@ -23,13 +23,13 @@ export class TabsComponent {
   }
 
   /**
-   * The active item key.
+   * Active item key.
    * @returns number | string
    */
   readonly activeItemKey = model<number | string>();
 
   /**
-   * The id attribute
+   * Id attribute.
    * @returns string
    */
   tabsId = `tabs-${nextId++}`;

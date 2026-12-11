@@ -9,7 +9,7 @@ import { PlaceholderDirective } from './placeholder.directive';
 })
 export class PlaceholderAnimationDirective {
   /**
-   * Animation type for placeholder
+   * Placeholder animation.
    * @returns 'glow' | 'wave'
    * @default undefined
    */

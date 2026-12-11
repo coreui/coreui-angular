@@ -14,7 +14,7 @@ export class ModalToggleDirective {
   readonly #modalService = inject(ModalService);
 
   /**
-   * Html id attr of modal to dismiss.
+   * HTML id of the modal to dismiss.
    * @default undefined
    */
   readonly toggle = input<string>(undefined, { alias: 'cModalToggle' });

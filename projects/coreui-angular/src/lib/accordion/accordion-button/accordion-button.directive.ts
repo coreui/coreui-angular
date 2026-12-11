@@ -6,13 +6,13 @@ import { computed, Directive, input } from '@angular/core';
 })
 export class AccordionButtonDirective {
   /**
-   * Toggles an accordion button collapsed state. Use in accordionHeaderTemplate.
+   * Collapsed state of the button. Use in `accordionHeaderTemplate`.
    * @returns boolean | undefined
    */
   readonly collapsed = input<boolean | undefined>(undefined);
 
   /**
-   * Default type for cAccordionButton
+   * Type of the button.
    * @returns string
    * @default 'button'
    */

@@ -14,43 +14,43 @@ import { CardBodyComponent, CardComponent, CardFooterComponent } from '../../car
 })
 export class WidgetStatFComponent extends CardComponent {
   /**
-   * Sets the color context of the component to one of CoreUI’s themed colors.
+   * Themed color of the component.
    * @returns Colors
    */
   // override readonly color = input<Colors>();
 
   /**
-   * Sets the text-color context of the component to one of CoreUI’s themed colors.
+   * Themed text color of the component.
    * @returns Colors
    */
   // override readonly textColor = input<TextColors | 'white' | 'muted'>();
 
   /**
-   * Footer for your widget
+   * Widget footer.
    * @returns string
    */
   readonly footer = input<string>();
 
   /**
-   * Icon for your widget
+   * Widget icon.
    * @returns string
    */
   readonly icon = input<string>();
 
   /**
-   * Set padding of your component.
+   * Padding of the component.
    * @returns boolean
    */
   readonly padding = input(false, { transform: booleanAttribute });
 
   /**
-   * Title of the widget to display
+   * Widget title.
    * @returns string
    */
   readonly title = input<string>();
 
   /**
-   * Value for your widget to display
+   * Widget value.
    * @returns string | number
    */
   readonly value = input<string | number>();

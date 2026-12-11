@@ -17,13 +17,13 @@ export type WidgetStatDValue = {
 })
 export class WidgetStatDComponent extends CardComponent {
   /**
-   * Sets the color context of the component to one of CoreUI’s themed colors.
+   * Themed color of the component.
    * @returns Colors
    */
   // override readonly color = input<Colors>();
 
   /**
-   * Values and subtitles for your component.
+   * Values and subtitles.
    * @returns WidgetStatDValue[]
    */
   readonly values = input<WidgetStatDValue[]>();

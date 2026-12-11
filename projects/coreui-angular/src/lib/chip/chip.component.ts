@@ -48,15 +48,15 @@ export class ChipComponent implements FocusableOption, OnInit {
   readonly #uid = inject(UIDService).getUID('chip');
 
   /**
-   * Toggles the active state of a chip that is not selectable.
+   * Active state of a chip that is not selectable.
    * @returns boolean
    * @default false
    */
   readonly active = input(false, { transform: booleanAttribute });
 
   /**
-   * Accessible name of the remove button. When set on the chip it is used as is; otherwise the label of the
-   * chip set (or `'Remove'`) is followed by the chip text, e.g. `'Remove Angular'`.
+   * Accessible name of the remove button. Used as is when set.
+   * Without it: the chip set label (or `'Remove'`) followed by the chip text, e.g. `'Remove Angular'`.
    * @returns string | undefined
    * @default undefined
    */
@@ -70,14 +70,14 @@ export class ChipComponent implements FocusableOption, OnInit {
   readonly clickable = input(false, { transform: booleanAttribute });
 
   /**
-   * Sets the color context of the chip to one of CoreUI’s themed colors.
+   * Themed color of the chip.
    * @returns Colors | undefined
    * @default undefined
    */
   readonly color = input<Colors>();
 
   /**
-   * Disables the chip. Inside a chip set an unset value takes the value of the set.
+   * Disables the chip. In a chip set, an unset value takes the set's value.
    * @returns boolean | undefined
    * @default undefined
    */
@@ -87,16 +87,16 @@ export class ChipComponent implements FocusableOption, OnInit {
   });
 
   /**
-   * Makes the chip a filter chip: selectable, with a check icon while selected.
-   * Inside a chip set an unset value takes the value of the set.
+   * Filter chip: selectable, with a check icon while selected.
+   * In a chip set, an unset value takes the set's value.
    * @returns boolean | undefined
    * @default undefined
    */
   readonly filter = input<boolean | undefined, unknown>(undefined, { transform: optionalBooleanAttribute });
 
   /**
-   * Shows a remove button; Backspace and Delete request removal too.
-   * Inside a chip set an unset value takes the value of the set.
+   * Shows a remove button. Backspace and Delete request removal too.
+   * In a chip set, an unset value takes the set's value.
    * @returns boolean | undefined
    * @default undefined
    */
@@ -110,23 +110,23 @@ export class ChipComponent implements FocusableOption, OnInit {
   readonly removeIcon = input<TemplateRef<unknown>>();
 
   /**
-   * Overrides the role the chip takes from its context (`option` in a selectable set, `button` when selectable).
+   * Overrides the default role (`option` in a selectable set, `button` when selectable).
    * @returns string | undefined
    * @default undefined
    */
   readonly role = input<string>();
 
   /**
-   * Makes the chip selectable with click, Enter and Space.
-   * Inside a chip set an unset value takes the value of the set.
+   * Selectable with click, Enter and Space.
+   * In a chip set, an unset value takes the set's value.
    * @returns boolean | undefined
    * @default undefined
    */
   readonly selectable = input<boolean | undefined, unknown>(undefined, { transform: optionalBooleanAttribute });
 
   /**
-   * Selected state of a selectable chip, two-way bindable with `[(selected)]`.
-   * Inside a chip set the set keeps the selection in its own `selected`, and this input is ignored.
+   * Selected state of a selectable chip. Two-way with `[(selected)]`.
+   * Ignored in a chip set: the set keeps the selection in its own `selected`.
    * @returns boolean
    * @default false
    */
@@ -140,29 +140,29 @@ export class ChipComponent implements FocusableOption, OnInit {
   readonly selectedIcon = input<TemplateRef<unknown>>();
 
   /**
-   * Size the chip small or large.
+   * Size of the chip.
    * @returns 'sm' | 'lg' | undefined
    * @default undefined
    */
   readonly size = input<'sm' | 'lg'>();
 
   /**
-   * Tab index of a standalone chip. Inside a chip set it is ignored: the set keeps one tab stop for all its chips.
+   * Tab index of a standalone chip. Ignored in a chip set: the set keeps one tab stop for all its chips.
    * @returns number | undefined
    * @default undefined
    */
   readonly tabindex = input<number | undefined, unknown>(undefined, { transform: optionalNumberAttribute });
 
   /**
-   * Value that identifies the chip in a chip set. Without it the chip text is used; set it wherever the text
-   * can change, e.g. with translations.
+   * Identifies the chip in a chip set. Without it, the chip text is used.
+   * Set it wherever the text can change, e.g. with translations.
    * @returns string | undefined
    * @default undefined
    */
   readonly value = input<string>();
 
   /**
-   * Sets the visual variant of the chip.
+   * Visual variant of the chip.
    * @returns 'outline' | undefined
    * @default undefined
    */

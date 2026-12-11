@@ -24,22 +24,22 @@ export class DropdownItemDirective implements FocusableOption {
   dropdown? = inject(DropdownComponent, { optional: true });
 
   /**
-   * Set active state to a dropdown-item.
+   * Active state of the item.
    * @returns boolean
    * @default undefined
    */
   readonly active = input<boolean>();
 
   /**
-   * Configure dropdown-item close dropdown behavior. The item does not close the dropdown on a click on a field inside
-   * it that takes typing or a choice (input other than a button, select, textarea, contenteditable).
+   * Closes the dropdown on click. Not on a typing or choice field inside the item
+   * (input other than a button, select, textarea, contenteditable).
    * @returns boolean
    * @default true
    */
   readonly autoClose = input<boolean>(true);
 
   /**
-   * Disables a dropdown-item.
+   * Disables the item.
    * @returns boolean
    * @default false
    */
@@ -56,14 +56,14 @@ export class DropdownItemDirective implements FocusableOption {
   }
 
   /**
-   * Role for dropdown-item.
+   * Role of the item.
    * @returns string
    * @default undefined
    */
   readonly role = input<string>();
 
   /**
-   * Tab index of the dropdown-item.
+   * Tab index of the item.
    * @returns string | number | null
    * @default '0'
    */

@@ -14,14 +14,14 @@ export class TabsService {
   readonly #tabs = signal<readonly TabDirective[]>([]);
 
   /**
-   * The active item key.
+   * Active item key.
    */
   get activeItemKey(): WritableSignal<string | number | undefined> {
     return this.#activeItemKey;
   }
 
   /**
-   * The tab of the active item key.
+   * Tab of the active item key.
    * @deprecated Read `activeItemKey` instead. Will be removed in the next major version.
    */
   readonly activeItem: WritableSignal<any> = linkedSignal(() => {

@@ -11,7 +11,7 @@ import { Component, input } from '@angular/core';
 })
 export class HeaderBrandComponent {
   /**
-   * Default role for header-brand
+   * Role of the brand.
    * @returns string
    * @default 'button'
    */

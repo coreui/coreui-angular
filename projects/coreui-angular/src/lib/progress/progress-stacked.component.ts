@@ -13,7 +13,7 @@ import { Component, input } from '@angular/core';
 })
 export class ProgressStackedComponent {
   /**
-   * Toggle the `progress-stacked` class on the host element.
+   * Adds the `progress-stacked` class to the host.
    * @returns boolean
    * @default true
    */

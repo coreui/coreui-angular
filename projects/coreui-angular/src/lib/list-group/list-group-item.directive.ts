@@ -26,25 +26,25 @@ export class ListGroupItemDirective {
   readonly hostElement = inject(ElementRef);
 
   /**
-   * Toggle the active state for the component.
+   * Active state of the component.
    * @returns boolean
    */
   readonly active = input(false, { transform: booleanAttribute });
 
   /**
-   * Sets the color context of the component to one of CoreUI’s themed colors.
+   * Themed color of the component.
    * @returns Colors | undefined
    */
   readonly color = input<Colors | undefined>();
 
   /**
-   * Set disabled attr for the host element
+   * Disabled attribute of the host.
    * @returns boolean
    */
   readonly disabled = input(false, { transform: booleanAttribute });
 
   /**
-   * The tabindex attribute specifies the tab order of an element (when the "tab" button is used for navigating).
+   * Tab order of the element.
    * @returns number | undefined
    */
   readonly tabindex = input(undefined, { transform: numberAttribute });

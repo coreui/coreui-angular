@@ -27,7 +27,7 @@ export class SidebarNavLinkContentComponent {
   readonly helper = inject(SidebarNavHelper);
 
   /**
-   * The nav data item rendered as the link content.
+   * Nav data item rendered as the link content.
    * @returns INavData
    * @default {}
    */
@@ -54,13 +54,13 @@ export class SidebarNavLinkComponent implements OnInit, OnDestroy {
   readonly #helper = inject(SidebarNavHelper);
 
   /**
-   * The nav data item rendered as a sidebar nav link.
+   * Nav data item rendered as the link.
    * @returns INavData
    */
   readonly item = input<INavData>();
 
   /**
-   * Event emitted when the sidebar nav link is clicked.
+   * Emits on link click.
    * @returns void
    */
   readonly linkClick = output();

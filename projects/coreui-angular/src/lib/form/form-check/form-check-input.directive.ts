@@ -25,13 +25,13 @@ export class FormCheckInputDirective {
   readonly #hostElement = inject(ElementRef);
 
   /**
-   * Specifies the type of component.
+   * Input type.
    * @default 'checkbox'
    */
   readonly type = input<'checkbox' | 'radio'>('checkbox');
 
   /**
-   * Set component indeterminate state.
+   * Indeterminate state.
    * @default false
    */
   readonly indeterminateInput = input(false, { transform: booleanAttribute, alias: 'indeterminate' });
@@ -54,7 +54,7 @@ export class FormCheckInputDirective {
   }
 
   /**
-   * Validation state: `true` valid, `false` invalid, which also sets `aria-invalid="true"`, `undefined` none.
+   * Validation state: `true` valid, `false` invalid (also sets `aria-invalid="true"`), `undefined` none.
    * Do not bind `aria-invalid` on the same element as well.
    * @default undefined
    */

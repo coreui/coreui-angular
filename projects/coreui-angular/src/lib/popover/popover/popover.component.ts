@@ -24,26 +24,26 @@ export class PopoverComponent extends TooltipComponentBase {
   readonly animation = input(true, { transform: booleanAttribute });
 
   /**
-   * Content of popover
+   * Popover content.
    * @returns string | TemplateRef<any>
    */
   readonly content = input<string | TemplateRef<any>>('');
 
   /**
-   * The `id` HTML attribute of the popover.
+   * HTML `id` attribute.
    * @returns string
    */
   readonly id = input<string>();
 
   /**
-   * Default role for popover.
+   * Role of the popover.
    * @returns string
    * @default 'tooltip'
    */
   readonly role = input('tooltip');
 
   /**
-   * Toggle the visibility of popover component.
+   * Popover visibility.
    * @returns boolean
    */
   readonly visible = input(false, { transform: booleanAttribute });

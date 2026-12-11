@@ -40,14 +40,14 @@ export class TabsListComponent {
   }
 
   /**
-   * Specify a layout type for component.
+   * Layout of the component.
    * @returns 'fill' | 'justified' | undefined
    * @default undefined
    */
   readonly layout: InputSignal<'fill' | 'justified' | undefined> = input();
 
   /**
-   * Set the variant to tabs, pills, underline or enclosed.
+   * Variant of the component.
    * @returns 'enclosed' | 'enclosed-pills' | 'pills' | 'tabs' | 'underline' | 'underline-border' | undefined
    * @default undefined
    */
@@ -56,7 +56,7 @@ export class TabsListComponent {
   > = input();
 
   /**
-   * Set the role to tab list.
+   * Role of the list.
    * @default 'tablist'
    */
   readonly role = input('tablist');

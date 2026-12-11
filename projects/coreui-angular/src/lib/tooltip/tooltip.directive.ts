@@ -26,7 +26,7 @@ export class TooltipDirective extends TooltipDirectiveBase {
   readonly animation = input(true, { alias: 'cTooltipAnimation', transform: booleanAttribute });
 
   /**
-   * Content of tooltip
+   * Tooltip content.
    * @returns string | TemplateRef<any> | undefined
    */
   readonly content = input<string | TemplateRef<any> | undefined>(undefined, { alias: 'cTooltip' });
@@ -43,20 +43,20 @@ export class TooltipDirective extends TooltipDirectiveBase {
   );
 
   /**
-   * Describes the placement of your component after Popper.js has applied all the modifiers that may have flipped or altered the originally provided placement property.
+   * Placement after Popper.js modifiers, which may flip or alter the provided one.
    * @returns 'top' | 'bottom' | 'left' | 'right'
    * @default 'top'
    */
   readonly placement = input<'top' | 'bottom' | 'left' | 'right'>('top', { alias: 'cTooltipPlacement' });
 
   /**
-   * Optional popper Options object, takes precedence over cTooltipPlacement prop
+   * Popper options, taking precedence over `cTooltipPlacement`.
    * @returns Partial<Options>
    */
   readonly popperOptions = input<Partial<Options>>({}, { alias: 'cTooltipOptions' });
 
   /**
-   * ElementRefDirective for positioning the tooltip on reference element
+   * Reference element to position the tooltip on.
    * @returns ElementRefDirective | undefined
    * @default undefined
    * @since 5.1.0
@@ -64,13 +64,13 @@ export class TooltipDirective extends TooltipDirectiveBase {
   readonly reference = input<ElementRefDirective | undefined>(undefined, { alias: 'cTooltipRef' });
 
   /**
-   * Sets which event handlers you’d like provided to your toggle prop. You can specify one trigger or an array of them.
+   * Events that toggle the tooltip.
    * @returns Triggers | Triggers[]
    */
   readonly trigger = input<Triggers | Triggers[]>('hover', { alias: 'cTooltipTrigger' });
 
   /**
-   * Toggle the visibility of tooltip component.
+   * Tooltip visibility.
    * @returns boolean
    */
   readonly visible = model(false, { alias: 'cTooltipVisible' });

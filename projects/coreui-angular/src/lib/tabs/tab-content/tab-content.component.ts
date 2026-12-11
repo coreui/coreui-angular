@@ -32,7 +32,7 @@ export class TabContentComponent implements AfterContentChecked, AfterContentIni
   readonly #tabService = inject(TabService);
 
   /**
-   * Set active tabPane index
+   * Index of the active tab pane.
    * @returns number
    */
   @Input({ transform: numberAttribute })
@@ -53,7 +53,7 @@ export class TabContentComponent implements AfterContentChecked, AfterContentIni
   #activeTabPaneIdx = -1;
 
   /**
-   * Event emitted on the active tab pane index change.
+   * Emits on active tab pane index change.
    * @returns number
    */
   readonly activeTabPaneIdxChange = output<number>();

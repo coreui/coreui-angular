@@ -7,7 +7,7 @@ import { INavData } from './sidebar-nav';
 })
 export class SidebarNavDividerComponent {
   /**
-   * The nav data item rendered as a sidebar nav divider.
+   * Nav data item rendered as the divider.
    * @returns INavData
    */
   readonly item = input<INavData>();

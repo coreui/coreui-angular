@@ -58,13 +58,13 @@ export class ToastComponent implements OnInit, OnDestroy {
   readonly toasterService = inject(ToasterService);
 
   /**
-   * Marks the toast as dynamically created by `ToasterService`, rather than declared in the template.
+   * Toast created dynamically by `ToasterService`, not declared in the template.
    * @returns boolean
    */
   readonly dynamic = input<boolean>();
 
   /**
-   * Placement of the toast within its toaster, set by `ToasterComponent`.
+   * Placement within the toaster. Set by `ToasterComponent`.
    * @returns TToasterPlacement
    */
   readonly placementInput = input<TToasterPlacement>(undefined, { alias: 'placement' });
@@ -74,13 +74,13 @@ export class ToastComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Auto hide the toast.
+   * Hides the toast automatically.
    * @returns boolean
    */
   readonly autohide = input(true);
 
   /**
-   * Sets the color context of the component to one of CoreUI’s themed colors.
+   * Themed color of the component.
    * @returns Colors
    */
   readonly color = input<Colors>('');
@@ -92,7 +92,7 @@ export class ToastComponent implements OnInit, OnDestroy {
   readonly delay = input(5000, { transform: numberAttribute });
 
   /**
-   * Apply fade transition to the toast.
+   * Fade transition.
    * @returns boolean
    */
   readonly fade = input(true);
@@ -104,7 +104,7 @@ export class ToastComponent implements OnInit, OnDestroy {
   readonly role = input('alert');
 
   /**
-   * Toggle the visibility of component.
+   * Visibility of the component.
    * @returns boolean
    */
   readonly visibleInput = input(false, { transform: booleanAttribute, alias: 'visible' });
@@ -133,13 +133,13 @@ export class ToastComponent implements OnInit, OnDestroy {
   readonly index = input(0, { transform: numberAttribute });
 
   /**
-   * Event emitted on visibility change
+   * Emits on visibility change.
    * @returns boolean
    */
   readonly visibleChange = output<boolean>();
 
   /**
-   * Event emitted on timer tick
+   * Emits on timer tick.
    * @returns number
    */
   readonly timer = output<number>();

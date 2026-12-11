@@ -13,13 +13,13 @@ import { Positions } from '../coreui.types';
 })
 export class FooterComponent {
   /**
-   * Place footer in non-static positions
+   * Non-static position of the footer.
    * @returns Positions | undefined
    */
   readonly position = input<Positions | undefined>();
 
   /**
-   * Default role for footer
+   * Role of the footer.
    * @returns string
    * @default 'contentinfo'
    */

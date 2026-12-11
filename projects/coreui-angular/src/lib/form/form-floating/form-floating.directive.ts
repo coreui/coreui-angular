@@ -6,7 +6,7 @@ import { booleanAttribute, Directive, input } from '@angular/core';
 })
 export class FormFloatingDirective {
   /**
-   * Enable floating labels
+   * Floating labels.
    * @returns boolean
    * @default true
    */

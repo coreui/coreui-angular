@@ -13,13 +13,13 @@ export class WidgetStatEComponent extends CardComponent {
   }
 
   /**
-   * Title of the widget to display
+   * Widget title.
    * @returns string
    */
   readonly title = input<string>();
 
   /**
-   * Value for your widget to display
+   * Widget value.
    * @returns string | number
    */
   readonly value = input<string | number>();

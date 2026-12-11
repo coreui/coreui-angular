@@ -1,7 +1,7 @@
 /**
- * Returns focus after an overlay closes: to the first candidate that takes it, without scrolling by default.
- * Does nothing when focus has already moved to an element outside the overlay; skips candidates inside the overlay.
- * Focus is read in the root of the overlay and of each candidate, so an overlay in a shadow root holds its own focus.
+ * Returns focus after an overlay closes, to the first candidate that takes it. No scrolling by default.
+ * Does nothing if focus already moved outside the overlay. Skips candidates inside the overlay.
+ * Reads focus in the root of the overlay and of each candidate, so an overlay in a shadow root holds its own focus.
  * @param overlay the closing overlay host
  * @param candidates focus targets in order of preference, e.g. the opening toggle, then the element focused at open
  * @param focus moves focus to a candidate, by default `focus({ preventScroll: true })`

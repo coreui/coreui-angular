@@ -45,10 +45,10 @@ export class AnnouncerService {
   readonly #readyAt = new WeakMap<Element, number>();
 
   /**
-   * Reads a message to screen reader users. The message goes to a visually hidden live region at the start of
-   * the page or, while a modal dialog leaves the rest of the page inert, to one inside that dialog.
-   * A new region takes its first message 100 ms after it is created, and each call adds a new node,
-   * so the same text is read again.
+   * Reads a message to screen reader users. It goes to a visually hidden live region at the start of the page.
+   * While a modal dialog leaves the rest of the page inert, it goes to one inside that dialog.
+   * A new region takes its first message 100 ms after creation.
+   * Each call adds a new node, so repeated text is read again.
    * @param message - The text to read
    * @param options - `context` is the element the message comes from, `priority` picks the polite (default)
    * or the assertive region, `timeout` (ms) is how long the message stays, `0` keeps it

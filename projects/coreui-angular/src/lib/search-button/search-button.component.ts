@@ -53,35 +53,35 @@ export class SearchButtonComponent {
   readonly ariaLabelledBy = input<string | null | undefined>(undefined, { alias: 'aria-labelledby' });
 
   /**
-   * Toggle the disabled state for the component.
+   * Disables the component.
    * @returns boolean
    * @default false
    */
   readonly disabled = input(false, { transform: booleanAttribute });
 
   /**
-   * Placeholder content rendered inside `.search-button-placeholder`.
+   * Placeholder, rendered in `.search-button-placeholder`.
    * @returns string
    * @default 'Search'
    */
   readonly placeholder = input('Search');
 
   /**
-   * Prevent the browser's default behavior when the configured shortcut matches.
+   * Prevents the browser default when a shortcut matches.
    * @returns boolean
    * @default true
    */
   readonly preventDefault = input(true, { transform: booleanAttribute });
 
   /**
-   * Comma-separated shortcut list. The component matches all configured shortcuts and renders the platform-preferred one.
+   * Comma-separated shortcuts. Any of them matches. The platform-preferred one is rendered.
    * @returns string
    * @default 'meta+/,ctrl+/'
    */
   readonly shortcut = input('meta+/,ctrl+/');
 
   /**
-   * Event emitted when the component is activated by click or keyboard shortcut.
+   * Emits on click or keyboard shortcut.
    */
   readonly trigger = output<void>();
 

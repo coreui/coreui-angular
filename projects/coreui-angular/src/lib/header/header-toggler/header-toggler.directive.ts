@@ -14,7 +14,7 @@ export class HeaderTogglerDirective implements AfterContentInit {
   readonly #hostElement = inject(ElementRef);
 
   /**
-   * Default type for header-toggler button
+   * Type of the button.
    * @returns string
    * @default 'button'
    */

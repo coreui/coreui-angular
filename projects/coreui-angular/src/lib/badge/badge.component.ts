@@ -16,37 +16,35 @@ import { TextBgColorDirective, TextColorDirective } from '../utilities';
 })
 export class BadgeComponent {
   /**
-   * Sets the color context of the component to one of CoreUI’s themed colors.
+   * Themed color of the component.
    * @returns Colors
    */
   readonly color: InputSignal<Colors | undefined> = input();
   /**
-   * Position badge in one of the corners of a link or button.
+   * Position in a corner of a link or button.
    * @returns BadgePositions
    */
   readonly position: InputSignal<BadgePositions | undefined> = input();
 
   /**
-   * Select the shape of the component.
+   * Shape of the component.
    * @returns Shapes
    */
   readonly shape: InputSignal<Shapes | undefined> = input();
 
   /**
-   * Size the component small.
+   * Size of the component.
    */
   readonly size = input<'sm'>();
 
   /**
-   * Sets the text color of the component to one of CoreUI’s themed colors.
-   * via TextColorDirective
+   * Themed text color of the component, via `TextColorDirective`.
    * @returns TextColors
    */
   readonly textColor: InputSignal<TextColors | undefined> = input();
 
   /**
-   * Sets the component's color scheme to one of CoreUI's themed colors, ensuring the text color contrast adheres to the WCAG 4.5:1 contrast ratio standard for accessibility.
-   * via TextBgColorDirective
+   * Themed color scheme of the component, via `TextBgColorDirective`. Text color contrast meets WCAG 4.5:1.
    * @returns Colors
    * @since 5.0.0
    */

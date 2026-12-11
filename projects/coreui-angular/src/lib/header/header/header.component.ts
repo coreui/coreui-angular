@@ -12,17 +12,17 @@ type Container = boolean | 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'fluid';
 })
 export class HeaderComponent {
   /**
-   * Defines optional container wrapping children elements
+   * Optional container wrapping the children.
    * @returns Container
    */
   readonly container = input<Container>();
   /**
-   * Place header in non-static positions
+   * Non-static position of the header.
    * @returns Positions
    */
   readonly position = input<Positions>();
   /**
-   * Default role for header
+   * Role of the header.
    * @returns string
    * @default 'banner'
    */

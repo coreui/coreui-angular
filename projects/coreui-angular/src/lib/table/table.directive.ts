@@ -29,50 +29,50 @@ export class TableDirective implements OnDestroy {
   #wrapper: HTMLDivElement | undefined;
 
   /**
-   * Set the vertical alignment.
+   * Vertical alignment.
    * @returns 'bottom' | 'middle' | 'top'
    */
   readonly align = input<'bottom' | 'middle' | 'top'>();
 
   /**
-   * Sets the border color of the component to one of CoreUI’s themed colors.
+   * Themed border color of the component.
    * @returns Colors
    */
   readonly borderColor = input<Colors>();
 
   /**
-   * Add borders on all sides of the table and cells.
+   * Adds borders on all sides of the table and cells.
    * @returns boolean
    */
   readonly bordered = input(false, { transform: booleanAttribute });
 
   /**
-   * Remove borders on all sides of the table and cells.
+   * Removes borders on all sides of the table and cells.
    * @returns boolean
    */
   readonly borderless = input(false, { transform: booleanAttribute });
 
   /**
-   * Put the `<caption>` on the top of the table.
+   * Puts the `<caption>` on top of the table.
    * @returns 'top'
    * @values 'top'
    */
   readonly caption = input<'top'>();
 
   /**
-   * Sets the color context of the component to one of CoreUI’s themed colors.
+   * Themed color of the component.
    * @returns Colors
    */
   readonly color = input<Colors>();
 
   /**
-   * Enable a hover state on table rows within table body.
+   * Hover state on rows of the table body.
    * @returns boolean
    */
   readonly hover = input(false, { transform: booleanAttribute });
 
   /**
-   * Make table responsive across all viewports or pick a maximum breakpoint with which to have a responsive table up to.
+   * Responsive table: on all viewports (`true`) or up to a maximum breakpoint.
    * @returns boolean | Omit<Breakpoints, 'xs'>
    * @values true | 'sm' | 'md' | 'lg' | 'xl' | 'xxl'
    */
@@ -82,19 +82,19 @@ export class TableDirective implements OnDestroy {
   });
 
   /**
-   * Make table more compact by cutting all cell `padding` in half.
+   * Compact table: cell `padding` cut in half.
    * @returns boolean
    */
   readonly small = input(false, { transform: booleanAttribute });
 
   /**
-   * Add zebra-striping to any table row within the table body.
+   * Zebra-striping on rows of the table body.
    * @returns boolean
    */
   readonly striped = input(false, { transform: booleanAttribute });
 
   /**
-   * Add zebra-striping to any table column.
+   * Zebra-striping on columns.
    * @returns boolean
    * @since 4.2.4
    */

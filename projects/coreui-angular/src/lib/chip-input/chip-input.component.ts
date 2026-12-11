@@ -53,7 +53,7 @@ export class ChipInputComponent implements AfterContentInit {
   readonly projectedChips = contentChildren(ChipComponent);
 
   /**
-   * Wording announced to screen readers after a chip is added; the chip value is prepended.
+   * Screen reader announcement after a chip is added. The chip value comes first.
    * @returns string
    * @default 'added'
    */
@@ -81,14 +81,14 @@ export class ChipInputComponent implements AfterContentInit {
   readonly ariaLabelledBy = input<string | null | undefined>(undefined, { alias: 'aria-labelledby' });
 
   /**
-   * Label of the remove buttons; each chip appends its value, e.g. `'Remove Angular'`.
+   * Label of the remove buttons. Each chip appends its value, e.g. `'Remove Angular'`.
    * @returns string
    * @default 'Remove'
    */
   readonly ariaRemoveLabel = input('Remove');
 
   /**
-   * Wording announced to screen readers after a chip is removed; the chip value is prepended.
+   * Screen reader announcement after a chip is removed. The chip value comes first.
    * @returns string
    * @default 'removed'
    */
@@ -116,7 +116,7 @@ export class ChipInputComponent implements AfterContentInit {
   readonly disabled = input(false, { transform: booleanAttribute });
 
   /**
-   * Makes the chips filter chips: selectable, with a check icon while selected.
+   * Filter chips: selectable, with a check icon while selected.
    * @returns boolean
    * @default false
    */
@@ -130,21 +130,21 @@ export class ChipInputComponent implements AfterContentInit {
   readonly id = input(inject(UIDService).getUID('chip-input'));
 
   /**
-   * Set by the form when the value is invalid; shown once the control is touched.
+   * Set by the form when the value is invalid. Shown once the control is touched.
    * @returns boolean
    * @default false
    */
   readonly invalid = input(false, { transform: booleanAttribute });
 
   /**
-   * Renders an inline label inside the Angular Chip Input component container.
+   * Inline label inside the component container.
    * @returns string | undefined
    * @default undefined
    */
   readonly label = input<string>();
 
   /**
-   * Maximum number of chips; `null` for no limit.
+   * Maximum number of chips. `null` for no limit.
    * @returns number | null
    * @default null
    */
@@ -177,7 +177,7 @@ export class ChipInputComponent implements AfterContentInit {
   readonly removable = input(true, { transform: booleanAttribute });
 
   /**
-   * Set by the form when a value is required; adds `aria-required` to the text field.
+   * Set by the form when a value is required. Adds `aria-required` to the text field.
    * @returns boolean
    * @default false
    */
@@ -191,21 +191,21 @@ export class ChipInputComponent implements AfterContentInit {
   readonly selectable = input(false, { transform: booleanAttribute });
 
   /**
-   * Values of the selected chips, two-way bindable with `[(selected)]`.
+   * Values of the selected chips. Two-way with `[(selected)]`.
    * @returns string[]
    * @default []
    */
   readonly selected = model<string[]>([]);
 
   /**
-   * Sets how many chips can be selected at once.
+   * How many chips can be selected at once.
    * @returns 'single' | 'multiple'
    * @default 'multiple'
    */
   readonly selectionMode = input<'single' | 'multiple'>('multiple');
 
   /**
-   * Character that splits typed or pasted text into chips; `null` turns splitting off.
+   * Character that splits typed or pasted text into chips. `null` turns splitting off.
    * @returns string | null
    * @default ','
    */
@@ -226,14 +226,14 @@ export class ChipInputComponent implements AfterContentInit {
   readonly touched = input(false, { transform: booleanAttribute });
 
   /**
-   * Validation state set by the page; it wins over the state reported by the form.
+   * Validation state set by the page. Overrides the state reported by the form.
    * @returns 'valid' | 'invalid' | undefined
    * @default undefined
    */
   readonly validationState = input<'valid' | 'invalid'>();
 
   /**
-   * Chip values, two-way bindable with `[(value)]` or bound by a form.
+   * Chip values. Two-way with `[(value)]` or bound by a form.
    * @returns string[]
    * @default []
    */

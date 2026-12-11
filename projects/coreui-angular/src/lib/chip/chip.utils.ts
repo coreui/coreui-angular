@@ -19,8 +19,8 @@ export const optionalNumberAttribute = (value: unknown): number | undefined =>
   value === undefined || value === null ? undefined : numberAttribute(value);
 
 /**
- * Reads the visible text of a chip: its text content without the check and remove indicators,
- * icons (`svg`) and anything hidden from assistive technology.
+ * Visible text of a chip, without check and remove indicators, icons (`svg`)
+ * and anything hidden from assistive technology.
  * @param element - The chip host element
  * @returns The trimmed text with collapsed whitespace, an empty string for an icon-only chip
  */

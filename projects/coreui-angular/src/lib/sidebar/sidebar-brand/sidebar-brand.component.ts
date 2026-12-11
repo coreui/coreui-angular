@@ -21,7 +21,7 @@ export class SidebarBrandComponent {
   readonly brandNarrow = input<any>();
 
   /**
-   * Router link for the sidebar brand.
+   * Router link of the brand.
    */
   readonly routerLink = input<string | any[] | UrlTree | null | undefined>();
 

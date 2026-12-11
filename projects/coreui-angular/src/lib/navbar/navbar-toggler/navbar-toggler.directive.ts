@@ -26,13 +26,13 @@ export class NavbarTogglerDirective {
   }
 
   /**
-   * Reference to navbar collapse element (via # template variable)
+   * Navbar collapse element (via a # template variable).
    * @returns CollapseDirective | undefined
    */
   readonly collapseRef = input<CollapseDirective | undefined>(undefined, { alias: 'cNavbarToggler' });
 
   /**
-   * Default type for navbar-toggler
+   * Type of the button.
    * @returns string
    * @default 'button'
    */

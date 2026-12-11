@@ -28,7 +28,7 @@ export class BreadcrumbComponent {
   });
 
   /**
-   * Default role for breadcrumb
+   * Role of the breadcrumb.
    * @returns string
    * @default 'navigation'
    */

@@ -8,13 +8,13 @@ import { bindAriaInvalid } from '../../shared/aria-invalid.utils';
 })
 export class FormSelectDirective {
   /**
-   * Size the component small or large.
+   * Size of the component.
    * @default undefined
    */
   readonly sizing = input<'' | 'sm' | 'lg'>();
 
   /**
-   * Validation state: `true` valid, `false` invalid, which also sets `aria-invalid="true"`, `undefined` none.
+   * Validation state: `true` valid, `false` invalid (also sets `aria-invalid="true"`), `undefined` none.
    * Do not bind `aria-invalid` on the same element as well.
    * @default undefined
    */

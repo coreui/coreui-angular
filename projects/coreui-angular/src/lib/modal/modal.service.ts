@@ -18,7 +18,7 @@ export class ModalService {
   readonly #modalState = new Subject<any>();
   readonly modalState$ = this.#modalState.asObservable();
   readonly #opened = new Subject<{ modal: ModalComponent; focusFallback: (HTMLElement | null)[] }>();
-  /** Emits once a modal has opened through `toggle()`; the other visible modals close on it. */
+  /** Emits once a modal has opened through `toggle()`. The other visible modals close on it. */
   readonly opened$ = this.#opened.asObservable();
   readonly #openClassHolders = new Set<ModalComponent>();
 
@@ -31,7 +31,7 @@ export class ModalService {
   }
 
   /**
-   * Adds the `modal-open` class to the body on behalf of a modal; the class stays while any modal holds it.
+   * Adds the `modal-open` class to the body for a modal. It stays while any modal holds it.
    * @since 5.7.38
    * @param modal the open modal
    */
@@ -41,8 +41,8 @@ export class ModalService {
   }
 
   /**
-   * Releases the `modal-open` class held by a modal; the body loses it once no modal holds it.
-   * Does nothing for a modal that holds no class.
+   * Releases the `modal-open` class held by a modal. The body loses it once no modal holds it.
+   * No-op for a modal that holds no class.
    * @since 5.7.38
    * @param modal the modal that added the class
    */

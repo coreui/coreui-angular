@@ -7,13 +7,13 @@ import { booleanAttribute, Component, computed, input } from '@angular/core';
 })
 export class FormFeedbackComponent {
   /**
-   * If your form layout allows it, you can display validation feedback in a styled tooltip.
+   * Feedback in a styled tooltip, if the form layout allows it.
    * @default false
    */
   readonly tooltip = input(false, { transform: booleanAttribute });
 
   /**
-   * Set component validation state to valid.
+   * Marks the feedback as valid.
    * @default undefined
    */
   readonly valid = input<boolean>();

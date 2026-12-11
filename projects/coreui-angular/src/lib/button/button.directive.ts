@@ -23,50 +23,49 @@ import { ButtonType, Colors, Shapes } from '../coreui.types';
 })
 export class ButtonDirective {
   /**
-   * Toggle the active state for the component
+   * Active state of the component.
    * @returns boolean
    */
   readonly active = input(false, { transform: booleanAttribute });
 
   /**
-   * Sets the color context of the component to one of CoreUI’s themed colors
+   * Themed color of the component.
    * @returns Colors
    */
   readonly color = input<Colors>('primary');
 
   /**
-   * Toggle the disabled state for the component.
+   * Disables the component.
    * @returns boolean
    */
   readonly disabled = input(false, { transform: booleanAttribute });
 
   /**
-   * Select the shape of the component.
+   * Shape of the component.
    * @returns Shapes
    */
   readonly shape = input<Shapes>();
 
   /**
-   * Size the component small or large.
+   * Size of the component.
    * @returns '' | 'sm' | 'lg'
    */
   readonly size = input<'' | 'sm' | 'lg'>('');
 
   /**
-   * The tabindex attribute specifies the tab order of an element (when the "tab" button is used for navigating).
+   * Tab order of the element.
    */
   readonly tabindex = input(undefined, { transform: numberAttribute });
 
   /**
-   * Specifies the type of button. Always specify the type attribute for the `<button>` element.
-   * Different browsers may use different default types for the `<button>` element.
+   * Type of the button. Always set it on a `<button>` element. Browsers may use different default types.
    * @returns ButtonType
    * @default 'button'
    */
   readonly type = input<ButtonType>('button');
 
   /**
-   * Set the button variant to an outlined button or a ghost button.
+   * Button variant.
    * @returns 'ghost' | 'outline' | undefined
    */
   readonly variant = input<'ghost' | 'outline' | undefined>();

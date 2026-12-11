@@ -41,32 +41,32 @@ export class NavGroupComponent {
   }
 
   /**
-   * Make nav group items more compact by cutting all `padding` in half.
+   * Compact items: all `padding` cut in half.
    * @returns boolean
    * @default false
    */
   readonly compact = input(false, { transform: booleanAttribute });
 
   /**
-   * Set group toggler label.
+   * Group toggler label.
    * @returns string
    */
   readonly toggler = input<string>();
 
   /**
-   * Template for the group toggler content, receives the visible state as `$implicit`.
+   * Template of the toggler content. Gets the visible state as `$implicit`.
    * @returns TemplateRef<{ $implicit: boolean; visible: boolean }>
    */
   readonly togglerTemplate = input<TemplateRef<{ $implicit: boolean; visible: boolean }>>();
 
   /**
-   * Show nav group items. Sets the initial state, and follows every later change.
+   * Shows the group items. Sets the initial state and follows every later change.
    * @returns boolean | undefined
    */
   readonly visible = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
   /**
-   * Event emitted on visibility change.
+   * Emits on visibility change.
    * @returns boolean
    */
   readonly visibleChange = output<boolean>();

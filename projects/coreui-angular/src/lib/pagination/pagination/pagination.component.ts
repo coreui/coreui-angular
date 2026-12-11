@@ -9,17 +9,17 @@ import { Component, computed, input } from '@angular/core';
 })
 export class PaginationComponent {
   /**
-   * Set the alignment of pagination components.
+   * Alignment of the pagination.
    * @returns 'start' | 'center' | 'end' | ''
    */
   readonly align = input<'start' | 'center' | 'end' | ''>('');
   /**
-   * Size the component small or large.
+   * Size of the component.
    * @returns '' | 'sm' | 'lg'
    */
   readonly size = input<'' | 'sm' | 'lg'>();
   /**
-   * Default role for pagination
+   * Role of the pagination.
    * @returns string
    * @default 'navigation'
    */

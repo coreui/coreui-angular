@@ -81,21 +81,20 @@ export class SidebarNavGroupComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * The nav data item rendered as a sidebar nav group.
+   * Nav data item rendered as the group.
    * @returns INavData
    */
   readonly item = input<INavData>();
 
   /**
-   * Determines when an inactive `c-sidebar-nav-group` closes.
-   * - `path`: on an active route change only
-   * - `close`: on an active route change, and when a click opens another group at its level.
+   * When an inactive `c-sidebar-nav-group` closes:
+   * - `path`: on an active route change only.
+   * - `close`: on an active route change and when a click opens another group at its level.
    *   The click leaves a group matching the active route open.
-   * - `none`: never, the group stays open — it stops reacting to the route altogether,
-   *   so a matching route neither opens it on init nor on a later navigation.
+   * - `none`: never. The group ignores the route: a matching route opens it neither on init nor on later navigation.
    *
-   * A route matches a group when it falls under the `url` of the group (a root `url` only on the root route), or when
-   * a link inside the group is active by its own `routerLinkActiveOptions`; disabled and external links do not count.
+   * A route matches a group when it falls under the group `url` (a root `url` only on the root route)
+   * or a link in the group is active by its own `routerLinkActiveOptions`. Disabled and external links do not count.
    */
   readonly dropdownMode = input<'path' | 'none' | 'close'>('path');
 
@@ -285,26 +284,25 @@ export class SidebarNavComponent implements OnChanges {
   readonly #navGroupService = inject(NavGroupService);
 
   /**
-   * Configuration object for sidebar-nav.
+   * Nav items configuration.
    * @returns INavData[] | undefined
    * @default []
    */
   readonly navItems = input<INavData[] | undefined>([]);
 
   /**
-   * Determines when an inactive `c-sidebar-nav-group` closes.
-   * - `path`: on an active route change only
-   * - `close`: on an active route change, and when a click opens another group at its level.
+   * When an inactive `c-sidebar-nav-group` closes:
+   * - `path`: on an active route change only.
+   * - `close`: on an active route change and when a click opens another group at its level.
    *   The click leaves a group matching the active route open.
-   * - `none`: never, the group stays open — it stops reacting to the route altogether,
-   *   so a matching route neither opens it on init nor on a later navigation.
+   * - `none`: never. The group ignores the route: a matching route opens it neither on init nor on later navigation.
    *
-   * A route matches a group when it falls under the `url` of the group (a root `url` only on the root route), or when
-   * a link inside the group is active by its own `routerLinkActiveOptions`; disabled and external links do not count.
+   * A route matches a group when it falls under the group `url` (a root `url` only on the root route)
+   * or a link in the group is active by its own `routerLinkActiveOptions`. Disabled and external links do not count.
    */
   readonly dropdownMode = input<'path' | 'none' | 'close'>('path');
   /**
-   * Renders `c-sidebar-nav` as a nested group's item list rather than the top-level sidebar nav.
+   * Renders as a nested group's item list, not the top-level nav.
    * @returns boolean
    */
   readonly groupItems = input<boolean, unknown>(undefined, { transform: booleanAttribute });
@@ -314,13 +312,13 @@ export class SidebarNavComponent implements OnChanges {
    */
   readonly compact = input<boolean, unknown>(undefined, { transform: booleanAttribute });
   /**
-   * Default role for sidebar nav. A nested group's item list (`groupItems`) has no role.
+   * Role of the nav. A nested group's item list (`groupItems`) has none.
    * @returns string
    * @default 'navigation'
    */
   readonly role = input('navigation');
   /**
-   * Set the sidebar nav variant to tree.
+   * Nav variant.
    * @default undefined
    * @since 5.7.28
    */

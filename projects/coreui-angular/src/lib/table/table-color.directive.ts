@@ -10,7 +10,7 @@ import { Colors } from '../coreui.types';
 })
 export class TableColorDirective {
   /**
-   * Use contextual color for tables, table rows or individual cells.
+   * Contextual color of the table, row or cell.
    * @returns Colors | undefined
    */
   readonly color = input<Colors | undefined>(undefined, { alias: 'cTableColor' });

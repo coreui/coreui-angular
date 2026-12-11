@@ -10,14 +10,14 @@ import { booleanAttribute, computed, Directive, input } from '@angular/core';
 })
 export class PlaceholderDirective {
   /**
-   * Toggle placeholder visibility
+   * Placeholder visibility.
    * @returns boolean
    * @default false
    */
   readonly visible = input(false, { transform: booleanAttribute, alias: 'cPlaceholder' });
 
   /**
-   * Size the placeholder xs, small, large.
+   * Size of the placeholder.
    */
   readonly size = input<'xs' | 'sm' | 'lg'>(undefined, { alias: 'cPlaceholderSize' });
 

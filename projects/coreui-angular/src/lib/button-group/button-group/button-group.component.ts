@@ -7,19 +7,19 @@ import { booleanAttribute, Component, computed, input, InputSignalWithTransform 
 })
 export class ButtonGroupComponent {
   /**
-   * Size the component small or large.
+   * Size of the component.
    * @returns '' | 'sm' | 'lg'
    */
   readonly size = input<'' | 'sm' | 'lg'>();
 
   /**
-   * Create a set of buttons that appear vertically stacked rather than horizontally. Split button dropdowns are not supported here.
+   * Stacks the buttons vertically. Split button dropdowns are not supported.
    * @returns boolean
    */
   readonly vertical = input(false, { transform: booleanAttribute });
 
   /**
-   * Default role attr for ButtonGroup
+   * Role of the group.
    * @returns string
    * @default 'group'
    */

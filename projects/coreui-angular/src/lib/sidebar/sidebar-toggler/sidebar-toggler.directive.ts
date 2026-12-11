@@ -13,7 +13,7 @@ import { SidebarToggleDirective } from '../sidebar-toggle/sidebar-toggle.directi
 })
 export class SidebarTogglerDirective {
   /**
-   * Default role for sidebar toggler.
+   * Role of the toggler.
    * @returns string
    * @default 'button'
    */

@@ -24,26 +24,26 @@ export class TooltipComponent extends TooltipComponentBase {
   readonly animation = input(true, { transform: booleanAttribute });
 
   /**
-   * Content of tooltip
+   * Tooltip content.
    * @returns string | TemplateRef<any>
    */
   readonly content = input<string | TemplateRef<any>>('');
 
   /**
-   * The `id` HTML attribute of the tooltip.
+   * HTML `id` attribute.
    * @returns string
    */
   readonly id = input<string>();
 
   /**
-   * Default role for tooltip.
+   * Role of the tooltip.
    * @returns string
    * @default 'tooltip'
    */
   readonly role = input('tooltip');
 
   /**
-   * Toggle the visibility of tooltip component.
+   * Tooltip visibility.
    * @returns boolean
    */
   readonly visible = input(false, { transform: booleanAttribute });

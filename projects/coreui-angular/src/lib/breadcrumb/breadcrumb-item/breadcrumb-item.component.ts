@@ -18,19 +18,19 @@ import { INavAttributes, INavLinkProps } from './breadcrumb-item';
 })
 export class BreadcrumbItemComponent {
   /**
-   * Toggle the active state for the component
+   * Active state of the component.
    * @returns boolean
    */
   readonly active = input<boolean, unknown>(undefined, { transform: booleanAttribute });
 
   /**
-   * The `url` prop for the inner `[routerLink]` directive
+   * Value of the inner `[routerLink]` directive.
    * @returns string | any[]
    */
   readonly url = input<string | any[]>();
 
   /**
-   * Additional html attributes for link
+   * Extra HTML attributes of the link.
    * @returns INavAttributes
    */
   readonly attribs = input<INavAttributes>();
@@ -47,7 +47,7 @@ export class BreadcrumbItemComponent {
   });
 
   /**
-   * Some `NavigationExtras` props for the inner `[routerLink]` directive and `routerLinkActiveOptions`
+   * Some `NavigationExtras` props for the inner `[routerLink]` directive and `routerLinkActiveOptions`.
    * @returns INavLinkProps
    */
   readonly linkProps = input<INavLinkProps>();

@@ -18,7 +18,7 @@ export class DropdownCloseDirective implements AfterViewInit {
   dropdown? = inject(DropdownComponent, { optional: true });
 
   /**
-   * Disables a dropdown-close directive.
+   * Disables the element.
    * @returns boolean
    * @default false
    */
@@ -30,7 +30,7 @@ export class DropdownCloseDirective implements AfterViewInit {
   });
 
   /**
-   * The dropdown component instance this cDropdownClose belongs to.
+   * Dropdown it belongs to.
    * @returns DropdownComponent
    */
   readonly dropdownComponent = input<DropdownComponent>();
@@ -44,7 +44,7 @@ export class DropdownCloseDirective implements AfterViewInit {
   }
 
   /**
-   * Tab index of the dropdown-close element.
+   * Tab index of the element.
    * @returns string | number | null
    * @default null
    */

@@ -8,10 +8,10 @@ import { HtmlAttributeNames, htmlAttributeNames, removeHtmlAttributes, setHtmlAt
 })
 export class HtmlAttributesDirective {
   /**
-   * A map of HTML attributes (including `class` and `style`) to set on the host element. A key left out of a new map,
-   * or a `null` class or style, takes off what the map before set. The static classes, styles and attributes of the
-   * template are not taken off, though a `style` string replaces the static style; a name that a binding also sets
-   * (`[class]`, `[attr.*]`, `routerLinkActive`) is taken off with it.
+   * HTML attributes for the host, `class` and `style` included.
+   * A key missing from a new map, or a `null` class or style, removes what the previous map set.
+   * Static template classes, styles and attributes stay, but a `style` string replaces the static style.
+   * A name a binding also sets (`[class]`, `[attr.*]`, `routerLinkActive`) is removed with it.
    * @returns Record<string, any>
    */
   readonly cHtmlAttr = input<Record<string, any>>();
