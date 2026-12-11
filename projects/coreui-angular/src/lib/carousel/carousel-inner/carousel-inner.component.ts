@@ -37,7 +37,10 @@ export class CarouselInnerComponent implements AfterContentInit, AfterContentChe
   });
 
   readonly ariaLive = computed(() =>
-    this.interval() > 0 || this.contentItems().some((item) => item.interval() > 0) ? 'off' : 'polite'
+    (this.interval() > 0 || this.contentItems().some((item) => item.interval() > 0)) &&
+    !this.#carouselService.pausedByFocus()
+      ? 'off'
+      : 'polite'
   );
 
   readonly contentItems = contentChildren(CarouselItemComponent);
