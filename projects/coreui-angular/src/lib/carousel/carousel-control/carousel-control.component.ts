@@ -65,7 +65,16 @@ export class CarouselControlComponent {
     }
     if ($event.key === 'Enter') {
       $event.preventDefault();
-      this.#elementRef.nativeElement.click();
+      if (!$event.repeat) {
+        this.#elementRef.nativeElement.click();
+      }
+    }
+    const direction = $event.key === 'ArrowLeft' ? 'prev' : $event.key === 'ArrowRight' ? 'next' : null;
+    if (direction && !$event.altKey && !$event.ctrlKey && !$event.metaKey) {
+      $event.preventDefault();
+      if (!$event.repeat) {
+        this.#carouselService.slide(direction);
+      }
     }
   }
 
@@ -74,12 +83,6 @@ export class CarouselControlComponent {
       this.#spacePressed = false;
       this.#elementRef.nativeElement.click();
     }
-    if ($event.key === 'ArrowLeft') {
-      this.#play('prev');
-    }
-    if ($event.key === 'ArrowRight') {
-      this.#play('next');
-    }
   }
 
   protected onBlur(): void {
@@ -87,18 +90,10 @@ export class CarouselControlComponent {
   }
 
   onClick($event: MouseEvent): void {
-    if (this.#carouselService.animating()) {
-      return;
-    }
-    this.#play();
+    this.#carouselService.slide(this.direction());
   }
 
   #isOwnKey($event: KeyboardEvent): boolean {
     return !isReplayedEvent($event) && $event.target === this.#elementRef.nativeElement;
-  }
-
-  #play(direction = this.direction()): void {
-    const nextIndex = this.#carouselService.direction(direction);
-    this.#carouselService.state = { activeItemIndex: nextIndex };
   }
 }
