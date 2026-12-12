@@ -67,7 +67,8 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
 
   /**
    * Index of the active item. A later change goes to that item after a running transition.
-   * A later index out of range or not an integer is ignored.
+   * Before the first items register, the last value is the start.
+   * An index out of range or not an integer gives the first item at the start and is ignored later.
    * @returns number
    * @default 0
    */
@@ -196,10 +197,8 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
 
   ngAfterContentInit(): void {
     this.intersectionServiceSubscribe();
-    this.#carouselService.state = {
-      activeItemIndex: this.activeIndex(),
-      transition: this.transition()
-    };
+    this.#carouselService.state = { transition: this.transition() };
+    this.#carouselService.start(this.activeIndex());
     this.swipeSubscribe();
   }
 
