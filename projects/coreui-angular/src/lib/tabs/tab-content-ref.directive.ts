@@ -31,7 +31,7 @@ export class TabContentRefDirective implements OnChanges, OnDestroy {
 
   /**
    * `c-tab-content` the tab controls.
-   * @returns TemplateRef
+   * @returns TabContentComponent
    */
   @Input('cTabContent') tabContentRef!: any;
 
