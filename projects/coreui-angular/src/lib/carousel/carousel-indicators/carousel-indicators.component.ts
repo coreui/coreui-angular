@@ -40,12 +40,6 @@ export class CarouselIndicatorsComponent implements OnInit {
   }
 
   onClick(index: number): void {
-    if (this.#carouselService.animating()) {
-      return;
-    }
-    if (index !== this.active()) {
-      const direction = index < this.active() ? 'prev' : 'next';
-      this.#carouselService.state = { direction, activeItemIndex: index };
-    }
+    this.#carouselService.to(index);
   }
 }

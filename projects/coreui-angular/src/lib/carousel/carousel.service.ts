@@ -86,6 +86,20 @@ export class CarouselService {
     this.state = { activeItemIndex: this.direction(direction) };
   }
 
+  to(index: number): void {
+    const { activeItemIndex = -1, items = [] } = this.state;
+    if (
+      this.animating() ||
+      index === activeItemIndex ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= items.length
+    ) {
+      return;
+    }
+    this.state = { direction: index < activeItemIndex ? 'prev' : 'next', activeItemIndex: index };
+  }
+
   reset(): void {
     this.state = {
       activeItemIndex: -1,
