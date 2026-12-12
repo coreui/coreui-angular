@@ -22,6 +22,7 @@ import { filter, map, switchMap, take, takeUntil } from 'rxjs/operators';
 import { IntersectionService } from '../../services';
 
 import { Triggers } from '../../coreui.types';
+import { isReplayedEvent } from '../../shared/event.utils';
 import { ThemeDirective } from '../../shared/theme.directive';
 import { CarouselService } from '../carousel.service';
 import { CarouselConfig } from '../carousel.config';
@@ -38,10 +39,9 @@ import { CarouselConfig } from '../carousel.config';
     '[class.carousel-fade]': 'transition() === "crossfade" && animate()',
     '(mouseenter)': 'hovered.set(true)',
     '(mouseleave)': 'hovered.set(false)',
-    '(focusin)': 'focusWithin.set(true)',
-    '(focusout)': 'focusWithin.set(false)',
-    '(focus)': 'focused.set(true)',
-    '(blur)': 'focused.set(false)'
+    '(focusin)': 'onFocusIn($event)',
+    '(focusout)': 'onFocusOut($event)',
+    '(keydown)': 'onKeyDown($event)'
   }
 })
 export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
@@ -55,6 +55,7 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
     this.loadConfig();
     this.#carouselService.animate = this.animate.asReadonly();
     this.#carouselService.interval = this.interval.asReadonly();
+    this.#carouselService.pausedByFocus = this.#pausedByFocus;
   }
 
   loadConfig() {
@@ -105,28 +106,30 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   readonly interval = linkedSignal(this.intervalInput);
 
   /**
-   * Sets which event handlers you’d like provided to your pause prop. You can specify one trigger or an array of them.
+   * Pauses autoplay. 'hover': pointer over the carousel. 'focusin' or 'focus': while keyboard focus is on or inside it (:focus-visible or a key press). One trigger or an array; 'click' does not pause; false never pauses. A slide change restarts autoplay.
    * @returns Triggers | Triggers[] | false
+   * @default ['hover', 'focusin']
    */
-  readonly pause = input<Triggers | Triggers[] | false>('hover');
+  readonly pause = input<Triggers | Triggers[] | false>(['hover', 'focusin']);
 
   protected readonly hovered = signal(false);
-  protected readonly focusWithin = signal(false);
-  protected readonly focused = signal(false);
+  protected readonly keyboardFocusWithin = signal(false);
   readonly #visible = signal(true);
 
-  readonly #paused = computed(() => {
+  readonly #pauseTriggers = computed(() => {
     const pause = this.pause();
-    const triggers: string[] = !pause ? [] : Array.isArray(pause) ? pause : pause.split(' ');
-    return (
-      (triggers.includes('hover') && this.hovered()) ||
-      (triggers.includes('focusin') && this.focusWithin()) ||
-      (triggers.includes('focus') && this.focused())
-    );
+    return !pause ? [] : Array.isArray(pause) ? pause : pause.split(' ');
   });
 
+  readonly #pausedByFocus = computed(
+    () =>
+      this.keyboardFocusWithin() &&
+      this.#pauseTriggers().some((trigger) => trigger === 'focus' || trigger === 'focusin')
+  );
+
   readonly #cycleEffect = effect(() => {
-    const paused = this.#paused();
+    const hovered = this.#pauseTriggers().includes('hover') && this.hovered();
+    const paused = this.#pausedByFocus() || hovered;
     this.interval();
     this.#visible();
     this.direction();
@@ -178,6 +181,24 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
       transition: this.transition()
     };
     this.swipeSubscribe();
+  }
+
+  protected onFocusIn(event: FocusEvent): void {
+    const target = isReplayedEvent(event) ? event.target : event.composedPath()[0];
+    this.keyboardFocusWithin.set(target instanceof Element && target.matches(':focus-visible'));
+  }
+
+  protected onKeyDown(event: KeyboardEvent): void {
+    if (!event.altKey && !event.ctrlKey && !event.metaKey && this.#hostElement.nativeElement.matches(':focus-within')) {
+      this.keyboardFocusWithin.set(true);
+    }
+  }
+
+  protected onFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget;
+    if (!(next instanceof Node && this.#hostElement.nativeElement.contains(next))) {
+      this.keyboardFocusWithin.set(false);
+    }
   }
 
   set visible(value) {

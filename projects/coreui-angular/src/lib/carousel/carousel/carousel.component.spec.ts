@@ -5,6 +5,7 @@ import { take } from 'rxjs';
 import { expect, onTestFinished, vi } from 'vitest';
 
 import { Triggers } from '../../coreui.types';
+import { replay } from '../../../testing/replayed-event';
 import { IntersectionService } from '../../services';
 import { CarouselComponent } from './carousel.component';
 import { CarouselConfig } from '../carousel.config';
@@ -61,6 +62,7 @@ describe('CarouselComponent', () => {
     expect(component.animate()).toBe(true);
     expect(component.direction()).toBe('next');
     expect(component.interval()).toBe(-1);
+    expect(component.pause()).toEqual(['hover', 'focusin']);
   });
 
   it('should call timer functions', async () => {
@@ -283,13 +285,32 @@ describe('CarouselComponent with items', () => {
     await fixture.whenStable();
   };
 
-  const focusHost = async (type: 'focus' | 'blur') => {
-    carousel.dispatchEvent(new FocusEvent(type));
+  const focusHost = async (type: 'focusin' | 'focusout') => {
+    carousel.setAttribute('tabindex', '-1');
+    if (type === 'focusin') {
+      carousel.focus();
+    } else {
+      carousel.blur();
+    }
     await fixture.whenStable();
   };
 
+  const indicator = (): HTMLElement => carousel.querySelector('.carousel-indicators button')!;
+
   const focusInside = async (type: 'focusin' | 'focusout') => {
-    carousel.querySelector('c-carousel-item')?.dispatchEvent(new FocusEvent(type, { bubbles: true }));
+    if (type === 'focusin') {
+      indicator().focus();
+    } else {
+      indicator().blur();
+    }
+    await fixture.whenStable();
+  };
+
+  const pointerFocusInside = async () => {
+    const button = indicator();
+    const matches = button.matches.bind(button);
+    vi.spyOn(button, 'matches').mockImplementation((selector) => selector !== ':focus-visible' && matches(selector));
+    button.focus();
     await fixture.whenStable();
   };
 
@@ -370,7 +391,7 @@ describe('CarouselComponent with items', () => {
 
   it('should not pause on the events of triggers missing from pause', async () => {
     await render((host) => host.interval.set(20));
-    await focusHost('focus');
+    await focusHost('focusin');
     await focusInside('focusin');
     await cycles();
 
@@ -378,7 +399,6 @@ describe('CarouselComponent with items', () => {
       host.interval.set(20);
       host.pause.set('focus');
     });
-    await focusInside('focusin');
     await hover('mouseenter');
     await cycles();
 
@@ -386,7 +406,7 @@ describe('CarouselComponent with items', () => {
       host.interval.set(20);
       host.pause.set('click');
     });
-    await focusHost('focus');
+    await focusHost('focusin');
     await focusInside('focusin');
     await hover('mouseenter');
     await cycles();
@@ -397,20 +417,33 @@ describe('CarouselComponent with items', () => {
       host.interval.set(20);
       host.pause.set('click');
     });
+    await focusInside('focusin');
     await reportViewport(false);
-    await focusHost('blur');
+    await focusInside('focusout');
     await stays();
   });
 
-  it('should pause while the carousel itself has focus with pause focus', async () => {
+  it('should pause while the carousel host has keyboard focus with pause focus', async () => {
     await render((host) => {
       host.interval.set(20);
       host.pause.set('focus');
     });
-    await focusHost('focus');
+    await focusHost('focusin');
     await stays();
 
-    await focusHost('blur');
+    await focusHost('focusout');
+    await cycles();
+  });
+
+  it('should pause while focus is inside with pause focus', async () => {
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set('focus');
+    });
+    await focusInside('focusin');
+    await stays();
+
+    await focusInside('focusout');
     await cycles();
   });
 
@@ -436,6 +469,193 @@ describe('CarouselComponent with items', () => {
     });
     await focusInside('focusin');
     await stays();
+    await focusInside('focusout');
+    await cycles();
+    await hover('mouseenter');
+    await stays();
+  });
+
+  it('should not pause on a focus that is not keyboard focus', async () => {
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set(['hover', 'focusin']);
+    });
+    await pointerFocusInside();
+    await cycles();
+    await hover('mouseenter');
+    await stays();
+    service.state = { activeItemIndex: 1 };
+    await cycles();
+    await hover('mouseleave');
+    await cycles();
+    await hover('mouseenter');
+    await stays();
+  });
+
+  it('should apply the pause again on each pointer or focus change after a slide change', async () => {
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set(['hover', 'focusin']);
+    });
+    await focusInside('focusin');
+    await stays();
+    service.state = { activeItemIndex: 1 };
+    await cycles();
+    expect(carousel.querySelector('c-carousel-inner')?.getAttribute('aria-live')).toBe('polite');
+    await hover('mouseenter');
+    await stays();
+    await hover('mouseleave');
+    await stays();
+    await focusInside('focusout');
+    await cycles();
+  });
+
+  it('should count a key press inside as keyboard focus', async () => {
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set(['hover', 'focusin']);
+    });
+    await pointerFocusInside();
+    await cycles();
+    for (const chord of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+      indicator().dispatchEvent(new KeyboardEvent('keydown', { key: '=', bubbles: true, ...chord }));
+      await fixture.whenStable();
+      await cycles();
+    }
+    indicator().dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true }));
+    await fixture.whenStable();
+    await stays();
+
+    for (const pause of ['hover', false] as const) {
+      fixture.componentInstance.pause.set(pause);
+      await fixture.whenStable();
+      indicator().dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true }));
+      await fixture.whenStable();
+      await cycles();
+    }
+  });
+
+  it('should not count a key press that moved the focus out of the carousel', async () => {
+    await render((host) => {
+      host.interval.set(5000);
+      host.pause.set(['hover', 'focusin']);
+    });
+    await focusInside('focusin');
+    expect(ariaLive()).toBe('polite');
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    onTestFinished(() => outside.remove());
+    const moveOut = () => outside.focus();
+    document.addEventListener('keydown', moveOut, true);
+    onTestFinished(() => document.removeEventListener('keydown', moveOut, true));
+    indicator().dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+    await fixture.whenStable();
+    expect(ariaLive()).toBe('off');
+  });
+
+  it('should read the target of a focusin replayed after hydration', async () => {
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set(['hover', 'focusin']);
+    });
+    await focusInside('focusin');
+    await stays();
+    replay(indicator(), new FocusEvent('focusin', { bubbles: true }));
+    await fixture.whenStable();
+    await stays();
+  });
+
+  it('should drop the keyboard focus pause on a focus that is not keyboard focus', async () => {
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set(['hover', 'focusin']);
+    });
+    await focusInside('focusin');
+    await stays();
+    carousel
+      .querySelectorAll('.carousel-indicators button')[1]
+      .dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    await fixture.whenStable();
+    await cycles();
+  });
+
+  it('should keep the keyboard focus pause while the focus moves inside the carousel', async () => {
+    await render((host) => {
+      host.interval.set(5000);
+      host.pause.set(['hover', 'focusin']);
+    });
+    await focusInside('focusin');
+    expect(ariaLive()).toBe('polite');
+    const next = carousel.querySelectorAll<HTMLElement>('.carousel-indicators button')[1];
+    indicator().dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: next }));
+    await fixture.whenStable();
+    expect(ariaLive()).toBe('polite');
+    indicator().dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+    await fixture.whenStable();
+    expect(ariaLive()).toBe('off');
+
+    await focusInside('focusout');
+    await focusInside('focusin');
+    expect(ariaLive()).toBe('polite');
+    indicator().dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
+    await fixture.whenStable();
+    expect(ariaLive()).toBe('off');
+  });
+
+  it('should keep the keyboard focus pause on a press that does not move the focus', async () => {
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set(['hover', 'focusin']);
+    });
+    await focusInside('focusin');
+    await stays();
+    const press = (target: HTMLElement, detail: number) => {
+      const init = { bubbles: true, cancelable: true, detail, pointerId: 1, pointerType: 'mouse' };
+      target.dispatchEvent(new PointerEvent('pointerdown', { ...init, buttons: 1 }));
+      target.dispatchEvent(new MouseEvent('mousedown', { ...init, buttons: 1 }));
+      target.dispatchEvent(new PointerEvent('pointerup', init));
+      target.dispatchEvent(new MouseEvent('mouseup', init));
+      target.dispatchEvent(new PointerEvent('click', { ...init, buttons: 1, detail: 1 }));
+    };
+    press(indicator(), 0);
+    await fixture.whenStable();
+    await stays();
+    expect(ariaLive()).toBe('polite');
+    fixture.componentInstance.changes = [];
+    press(carousel.querySelectorAll<HTMLElement>('.carousel-indicators button')[1], 1);
+    await vi.waitFor(() => expect(fixture.componentInstance.changes[0]).toBe(1), { timeout: 3000 });
+    await fixture.whenStable();
+    expect(ariaLive()).toBe('polite');
+  });
+
+  it('should pause on keyboard focus inside an open shadow root in a slide', async () => {
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set(['hover', 'focusin']);
+    });
+    const widget = document.createElement('div');
+    widget.attachShadow({ mode: 'open' }).innerHTML = '<button>inner</button>';
+    const matches = widget.matches.bind(widget);
+    vi.spyOn(widget, 'matches').mockImplementation((selector) => selector !== ':focus-visible' && matches(selector));
+    carousel.querySelector('c-carousel-item')!.append(widget);
+    widget.shadowRoot!.querySelector('button')!.focus();
+    await fixture.whenStable();
+    await stays();
+  });
+
+  it('should follow pause switched while the keyboard focus is inside', async () => {
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set(['hover', 'focusin']);
+    });
+    await focusInside('focusin');
+    await stays();
+    fixture.componentInstance.pause.set(false);
+    await fixture.whenStable();
+    await cycles();
+    fixture.componentInstance.pause.set(['hover', 'focusin']);
+    await fixture.whenStable();
+    await stays();
   });
 
   it('should not start cycling on a viewport report while paused', async () => {
@@ -457,6 +677,15 @@ describe('CarouselComponent with items', () => {
   it('should restart cycling on a slide change while paused', async () => {
     await render((host) => host.interval.set(20));
     await hover('mouseenter');
+    await stays();
+    service.state = { activeItemIndex: 1 };
+    await cycles();
+
+    await render((host) => {
+      host.interval.set(20);
+      host.pause.set(['hover', 'focusin']);
+    });
+    await focusInside('focusin');
     await stays();
     service.state = { activeItemIndex: 1 };
     await cycles();
@@ -543,6 +772,64 @@ describe('CarouselComponent with items', () => {
     fixture.componentInstance.itemIntervals.set([-1, -1, -1]);
     await fixture.whenStable();
     expect(ariaLive()).toBe('polite');
+  });
+
+  it('should set aria-live polite while autoplay is paused by focus', async () => {
+    await render((host) => {
+      host.interval.set(5000);
+      host.pause.set(['hover', 'focusin']);
+    });
+    expect(ariaLive()).toBe('off');
+    await focusInside('focusin');
+    expect(ariaLive()).toBe('polite');
+    await focusInside('focusout');
+    expect(ariaLive()).toBe('off');
+
+    await hover('mouseenter');
+    expect(ariaLive()).toBe('off');
+    await hover('mouseleave');
+
+    await focusInside('focusin');
+    fixture.componentInstance.pause.set(false);
+    await fixture.whenStable();
+    expect(ariaLive()).toBe('off');
+    fixture.componentInstance.pause.set('focus');
+    await fixture.whenStable();
+    expect(ariaLive()).toBe('polite');
+    await focusInside('focusout');
+
+    fixture.componentInstance.pause.set('hover');
+    await fixture.whenStable();
+    await focusInside('focusin');
+    expect(ariaLive()).toBe('off');
+    await focusInside('focusout');
+
+    fixture.componentInstance.pause.set(['hover', 'focusin']);
+    await fixture.whenStable();
+    await pointerFocusInside();
+    expect(ariaLive()).toBe('off');
+  });
+
+  it('should set aria-live polite while the focus pauses a carousel whose items alone have an interval', async () => {
+    await render((host) => {
+      host.itemIntervals.set([-1, 5000, -1]);
+      host.pause.set(['hover', 'focusin']);
+    });
+    expect(ariaLive()).toBe('off');
+    await focusInside('focusin');
+    expect(ariaLive()).toBe('polite');
+  });
+
+  it('should set aria-live polite while focus is inside a carousel with the default pause', async () => {
+    const configFixture = TestBed.createComponent(CarouselConfigHostComponent);
+    await configFixture.whenStable();
+    const inner: HTMLElement = configFixture.nativeElement.querySelector('c-carousel-inner');
+    expect(inner.getAttribute('aria-live')).toBe('off');
+    const item: HTMLElement = configFixture.nativeElement.querySelector('c-carousel-item');
+    item.setAttribute('tabindex', '-1');
+    item.focus();
+    await configFixture.whenStable();
+    expect(inner.getAttribute('aria-live')).toBe('polite');
   });
 
   it('should set aria-live off for an interval from CarouselConfig', async () => {

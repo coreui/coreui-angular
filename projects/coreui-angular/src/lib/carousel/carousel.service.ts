@@ -22,6 +22,8 @@ export class CarouselService {
 
   interval: Signal<number> = signal(-1);
 
+  pausedByFocus: Signal<boolean> = signal(false);
+
   #state = <ICarouselState>{
     activeItemIndex: -1,
     items: [],
