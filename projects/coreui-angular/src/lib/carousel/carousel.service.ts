@@ -5,6 +5,7 @@ import { CarouselItemComponent } from './carousel-item/carousel-item.component';
 
 export interface ICarouselIndex {
   active?: number;
+  listChange?: boolean;
 }
 
 @Injectable()
@@ -47,17 +48,25 @@ export class CarouselService {
   }
 
   setItems(newItems: any): void {
-    if (newItems.length) {
-      const itemsArray = newItems;
-      itemsArray.forEach((item: CarouselItemComponent, i: number) => {
-        item.index = i;
-      });
-      this.state = {
-        items: [...itemsArray]
-      };
-      this.#applyPendingIndex();
-    } else {
+    const { activeItemIndex = -1, items = [] } = this.state;
+    if (!newItems.length) {
       this.reset();
+      return;
+    }
+    if (
+      newItems.length === items.length &&
+      newItems.every((item: CarouselItemComponent, index: number) => item === items[index])
+    ) {
+      return;
+    }
+    newItems.forEach((item: CarouselItemComponent, index: number) => {
+      item.index = index;
+    });
+    this.#state = { ...this.#state, items: [...newItems] };
+    if (this.#pendingIndex === null) {
+      this.#followShownItem(items[activeItemIndex], activeItemIndex);
+    } else {
+      this.#applyPendingIndex();
     }
   }
 
@@ -122,7 +131,22 @@ export class CarouselService {
       return;
     }
     this.#pendingIndex = null;
-    this.state = { activeItemIndex: this.#isItemIndex(index) ? index : 0 };
+    this.#showListItem(this.#isItemIndex(index) ? index : 0);
+  }
+
+  #followShownItem(shownItem: CarouselItemComponent | undefined, shownIndex: number): void {
+    const { items = [] } = this.state;
+    const index = shownItem ? items.indexOf(shownItem) : -1;
+    if (index === shownIndex) {
+      this.setIndex({});
+      return;
+    }
+    this.#showListItem(index === -1 ? Math.min(shownIndex, items.length - 1) : index);
+  }
+
+  #showListItem(activeItemIndex: number): void {
+    this.#state = { ...this.#state, activeItemIndex };
+    this.setIndex({ active: activeItemIndex, listChange: true });
   }
 
   #isItemIndex(index: number): boolean {

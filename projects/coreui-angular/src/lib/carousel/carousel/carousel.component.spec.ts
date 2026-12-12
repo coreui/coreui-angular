@@ -1,7 +1,7 @@
 import { Component, PLATFORM_ID, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { take } from 'rxjs';
+import { skip, take } from 'rxjs';
 import { expect, onTestFinished, vi } from 'vitest';
 
 import { Triggers } from '../../coreui.types';
@@ -157,7 +157,7 @@ class CarouselConfigStartHostComponent {
 
 @Component({
   template: `
-    <c-carousel [activeIndex]="start()" [interval]="interval()" (itemChange)="changes.push($event)">
+    <c-carousel [activeIndex]="start()" [interval]="interval()" [wrap]="wrap()" (itemChange)="onItemChange($event)">
       <c-carousel-indicators />
       <c-carousel-inner>
         @for (slide of slides(); track slide) {
@@ -180,8 +180,17 @@ class CarouselLateItemsHostComponent {
   readonly slides = signal<string[]>([]);
   readonly start = signal(2);
   readonly interval = signal(-1);
+  readonly wrap = signal(true);
   readonly status = signal('Loading');
+  readonly echo = signal(false);
   changes: number[] = [];
+
+  onItemChange(index: number): void {
+    this.changes.push(index);
+    if (this.echo()) {
+      this.start.set(index);
+    }
+  }
 }
 
 describe('CarouselComponent with items', () => {
@@ -1338,11 +1347,15 @@ describe('CarouselComponent with items', () => {
       Array.from(lateFixture.nativeElement.querySelectorAll('.carousel-indicators button')).map((indicator) =>
         (indicator as HTMLElement).getAttribute('aria-current')
       );
+    const visible = () =>
+      Array.from<HTMLElement>(lateFixture.nativeElement.querySelectorAll('c-carousel-item')).map(
+        (item) => !item.classList.contains('d-none')
+      );
     const setSlides = async (slides: string[]) => {
       lateFixture.componentInstance.slides.set(slides);
       await lateFixture.whenStable();
     };
-    return { lateFixture, active, current, setSlides };
+    return { lateFixture, active, current, visible, setSlides };
   };
 
   it('should show the start item of items that register later, with indicators and one itemChange', async () => {
@@ -1413,6 +1426,15 @@ describe('CarouselComponent with items', () => {
     });
   });
 
+  it('should run no autoplay timer without items', async () => {
+    const { lateFixture, setSlides } = await renderRunning(0);
+    const carouselComponent = lateFixture.debugElement.query(By.directive(CarouselComponent)).componentInstance;
+    lateFixture.componentInstance.interval.set(20);
+    await lateFixture.whenStable();
+    await setSlides([]);
+    expect((carouselComponent as unknown as { timerId?: number }).timerId).toBeUndefined();
+  });
+
   it('should show the first item of items that register later for a start activeIndex out of range', async () => {
     const { active, setSlides } = await renderLate(5);
     await setSlides(['A', 'B', 'C']);
@@ -1427,6 +1449,16 @@ describe('CarouselComponent with items', () => {
     expect(active()).toEqual([true, false]);
   });
 
+  it('should start an emptied carousel on an activeIndex set while it is empty', async () => {
+    const { lateFixture, active, setSlides } = await renderLate(0);
+    await setSlides(['A', 'B', 'C']);
+    await setSlides([]);
+    lateFixture.componentInstance.start.set(1);
+    await lateFixture.whenStable();
+    await setSlides(['D', 'E']);
+    expect(active()).toEqual([false, true]);
+  });
+
   it('should keep the shown item when an item is added to a running carousel', async () => {
     const { lateFixture, active, setSlides } = await renderLate(2);
     await setSlides(['A', 'B', 'C']);
@@ -1436,6 +1468,174 @@ describe('CarouselComponent with items', () => {
 
     await setSlides(['A', 'B', 'C', 'D']);
     expect(active()).toEqual([true, false, false, false]);
+  });
+
+  const renderRunning = async (start: number) => {
+    const late = await renderLate(start);
+    await late.setSlides(['A', 'B', 'C']);
+    late.lateFixture.componentInstance.changes = [];
+    return late;
+  };
+
+  it('should show more indicators without an itemChange or a timer restart when an item is added after the shown one', async () => {
+    const { lateFixture, active, current, setSlides } = await renderRunning(1);
+    const setTimer = vi.spyOn(
+      lateFixture.debugElement.query(By.directive(CarouselComponent)).componentInstance as CarouselComponent,
+      'setTimer'
+    );
+    await setSlides(['A', 'B', 'C', 'D']);
+    expect(active()).toEqual([false, true, false, false]);
+    expect(current()).toEqual([null, 'true', null, null]);
+    expect(lateFixture.componentInstance.changes).toEqual([]);
+    expect(setTimer).not.toHaveBeenCalled();
+  });
+
+  it('should keep the shown item and emit its new index when an item is added before it', async () => {
+    const { lateFixture, active, current, setSlides } = await renderRunning(1);
+    await setSlides(['Z', 'A', 'B', 'C']);
+    expect(active()).toEqual([false, false, true, false]);
+    expect(current()).toEqual([null, null, 'true', null]);
+    expect(lateFixture.componentInstance.changes).toEqual([2]);
+  });
+
+  it('should keep the shown item and emit its new index when an item before it is removed', async () => {
+    const { lateFixture, active, current, setSlides } = await renderRunning(2);
+    await setSlides(['A', 'B', 'C', 'D']);
+    await setSlides(['B', 'C', 'D']);
+    expect(active()).toEqual([false, true, false]);
+    expect(current()).toEqual([null, 'true', null]);
+    expect(lateFixture.componentInstance.changes).toEqual([1]);
+  });
+
+  it('should show the item that takes the index of a removed shown item', async () => {
+    const { lateFixture, active, current, visible, setSlides } = await renderRunning(1);
+    await setSlides(['A', 'C']);
+    expect(active()).toEqual([false, true]);
+    await vi.waitFor(() => expect(visible()).toEqual([false, true]));
+    expect(current()).toEqual([null, 'true']);
+    expect(lateFixture.componentInstance.changes).toEqual([1]);
+  });
+
+  it('should show the new last item when the shown last item is removed', async () => {
+    const { lateFixture, active, current, setSlides } = await renderRunning(2);
+    await setSlides(['A', 'B']);
+    expect(active()).toEqual([false, true]);
+    expect(current()).toEqual([null, 'true']);
+    expect(lateFixture.componentInstance.changes).toEqual([1]);
+  });
+
+  it('should show the item of the same index when all items are replaced', async () => {
+    const { lateFixture, active, current, visible, setSlides } = await renderRunning(1);
+    await setSlides(['D', 'E', 'F']);
+    expect(active()).toEqual([false, true, false]);
+    await vi.waitFor(() => expect(visible()).toEqual([false, true, false]));
+    expect(current()).toEqual([null, 'true', null]);
+    expect(lateFixture.componentInstance.changes).toEqual([1]);
+  });
+
+  it('should keep a hover or keyboard focus pause when the page changes the items', async () => {
+    for (const pauseBy of ['hover', 'focus']) {
+      for (const [slides, index] of [
+        [['Z', 'A', 'B', 'C'], 2],
+        [['A', 'C'], 1]
+      ] as const) {
+        const { lateFixture, active, setSlides } = await renderRunning(1);
+        if (pauseBy === 'hover') {
+          lateFixture.nativeElement.querySelector('c-carousel').dispatchEvent(new Event('mouseenter'));
+        } else {
+          lateFixture.nativeElement.querySelector('.carousel-control-next').focus();
+        }
+        lateFixture.componentInstance.interval.set(20);
+        await lateFixture.whenStable();
+        await setSlides([...slides]);
+        const shown = active();
+        await wait(80);
+        expect(active()).toEqual(shown);
+        expect(lateFixture.componentInstance.changes).toEqual([index]);
+      }
+    }
+  });
+
+  it('should keep a hover or keyboard focus pause when items register later or fill an emptied carousel', async () => {
+    for (const pauseBy of ['hover', 'focus']) {
+      const { lateFixture, active, setSlides } = await renderLate(0);
+      if (pauseBy === 'hover') {
+        lateFixture.nativeElement.querySelector('c-carousel').dispatchEvent(new Event('mouseenter'));
+      } else {
+        lateFixture.nativeElement.querySelector('.carousel-control-next').focus();
+      }
+      lateFixture.componentInstance.interval.set(20);
+      await lateFixture.whenStable();
+      await setSlides(['A', 'B', 'C']);
+      await wait(80);
+      expect(active()).toEqual([true, false, false]);
+      expect(lateFixture.componentInstance.changes).toEqual([0]);
+
+      await setSlides([]);
+      await setSlides(['D', 'E']);
+      await wait(80);
+      expect(active()).toEqual([true, false]);
+      expect(lateFixture.componentInstance.changes).toEqual([0, -1, 0]);
+    }
+  });
+
+  it('should restart the timer when the page moves or replaces the shown item without a pause', async () => {
+    for (const slides of [
+      ['Z', 'A', 'B', 'C'],
+      ['A', 'C']
+    ]) {
+      const { lateFixture, setSlides } = await renderRunning(1);
+      const setTimer = vi.spyOn(
+        lateFixture.debugElement.query(By.directive(CarouselComponent)).componentInstance as CarouselComponent,
+        'setTimer'
+      );
+      await setSlides(slides);
+      expect(setTimer).toHaveBeenCalledOnce();
+    }
+  });
+
+  it('should publish no index when the page updates with the same items', async () => {
+    const { lateFixture } = await renderRunning(1);
+    const service = lateFixture.debugElement.query(By.directive(CarouselComponent)).injector.get(CarouselService);
+    const setItems = vi.spyOn(service, 'setItems');
+    const published: unknown[] = [];
+    const subscription = service.carouselIndex$.pipe(skip(1)).subscribe((value) => published.push(value));
+    onTestFinished(() => subscription.unsubscribe());
+    lateFixture.componentInstance.status.set('Updated');
+    await lateFixture.whenStable();
+    expect(setItems).toHaveBeenCalled();
+    expect(published).toEqual([]);
+  });
+
+  it('should keep the shown item when the page writes itemChange of a list change back into activeIndex', async () => {
+    const { lateFixture, active, setSlides } = await renderRunning(1);
+    lateFixture.componentInstance.echo.set(true);
+    lateFixture.nativeElement.querySelector('.carousel-indicators button').click();
+    await lateFixture.whenStable();
+    await setSlides(['Z', 'A', 'B', 'C']);
+    await lateFixture.whenStable();
+    expect(lateFixture.componentInstance.start()).toBe(1);
+    expect(active()).toEqual([false, true, false, false]);
+    expect(lateFixture.componentInstance.changes).toEqual([0, 1]);
+    expect(
+      lateFixture.debugElement.query(By.directive(CarouselComponent)).injector.get(CarouselService).state.direction
+    ).toBe('prev');
+  });
+
+  it('should stop on the new last item without wrap when the page shortens the list under a pause', async () => {
+    const { lateFixture, active, setSlides } = await renderLate(0);
+    lateFixture.componentInstance.wrap.set(false);
+    await setSlides(['A', 'B', 'C', 'D']);
+    const next: HTMLElement = lateFixture.nativeElement.querySelector('.carousel-control-next');
+    next.focus();
+    lateFixture.componentInstance.interval.set(200);
+    await lateFixture.whenStable();
+    next.click();
+    await lateFixture.whenStable();
+    await setSlides(['A', 'B']);
+    await wait(300);
+    expect(active()).toEqual([false, true]);
+    expect(lateFixture.componentInstance.changes).toEqual([0, 1]);
   });
 
   it('should start on the activeIndex of CarouselConfig and stay there', async () => {
