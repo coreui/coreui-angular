@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { SidebarService } from './sidebar.service';
+import { ISidebarAction, SidebarService } from './sidebar.service';
 
 describe('SidebarService', () => {
   beforeEach(() => TestBed.configureTestingModule({}));
@@ -23,5 +23,15 @@ describe('SidebarService', () => {
     });
 
     expect(ids).toEqual(['a', 'b']);
+  });
+
+  it('should replay the last action without its trigger', () => {
+    const service = TestBed.inject(SidebarService);
+    service.toggle({ toggle: 'visible', id: 'a', trigger: document.createElement('button') });
+    const replayed: ISidebarAction[] = [];
+
+    service.sidebarState$.subscribe((action) => replayed.push(action));
+
+    expect(replayed).toEqual([{ toggle: 'visible', id: 'a' }]);
   });
 });

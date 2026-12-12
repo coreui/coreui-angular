@@ -18,10 +18,14 @@ import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { BackdropService } from '../../backdrop/backdrop.service';
+import { ModalComponent } from '../../modal/modal/modal.component';
+import { OffcanvasComponent } from '../../offcanvas/offcanvas/offcanvas.component';
 import { SidebarComponent } from './sidebar.component';
 import { ISidebarAction, SidebarService } from '../sidebar.service';
 import { SidebarModule } from '../sidebar.module';
 import { SidebarNavComponent } from '../sidebar-nav/sidebar-nav.component';
+import { SidebarToggleDirective } from '../sidebar-toggle/sidebar-toggle.directive';
+import { replay } from '../../../testing/replayed-event';
 
 const nextTask = () => new Promise((resolve) => setTimeout(resolve));
 
@@ -30,11 +34,11 @@ const backdrops = () => document.querySelectorAll<HTMLElement>('.sidebar-backdro
 const provideLayout = (layout: Observable<boolean>) => ({
   provide: BreakpointObserver,
   useValue: {
-    observe: (queries: string[]) =>
+    observe: (queries: string | string[]) =>
       layout.pipe(
         map((matches) => ({
           matches,
-          breakpoints: Object.fromEntries(queries.map((query) => [query, matches]))
+          breakpoints: Object.fromEntries([queries].flat().map((query) => [query, matches]))
         }))
       )
   }
@@ -1517,6 +1521,286 @@ describe('SidebarComponent single state', () => {
       const shown = backdrops()[0]?.classList.contains('show');
       await act({ toggle: 'visible', sidebar });
       expect([created, shown, backdrops().length]).toEqual([true, true, 0]);
+    });
+  });
+});
+
+@Component({
+  template: `
+    <button id="page">Page</button>
+    <button id="opener" cSidebarToggle="s1">Open</button>
+    @if (shown()) {
+      <c-sidebar id="s1" [overlaid]="overlaid()" [visible]="visible()">
+        <button id="inside">Inside</button>
+        <button id="close" cSidebarToggle="s1">Close</button>
+        <c-modal [role]="modalRole()" [visible]="modal()" (visibleChange)="modal.set($event)">
+          <button id="in-modal">In modal</button>
+        </c-modal>
+        <c-offcanvas [visible]="offcanvas()" (visibleChange)="offcanvas.set($event)">
+          <button id="in-offcanvas">In offcanvas</button>
+        </c-offcanvas>
+      </c-sidebar>
+    }
+  `,
+  imports: [SidebarComponent, SidebarToggleDirective, ModalComponent, OffcanvasComponent]
+})
+class OverlaySidebarComponent {
+  readonly modal = signal(false);
+  readonly modalRole = signal('dialog');
+  readonly offcanvas = signal(false);
+  readonly overlaid = signal(false);
+  readonly shown = signal(true);
+  readonly visible = signal(false);
+}
+
+@Component({
+  template: `
+    <c-sidebar id="static" aria-label="Static name" />
+    <c-sidebar id="attribute" [attr.aria-label]="name" />
+    <c-sidebar id="input" [aria-label]="name" />
+    <c-sidebar id="empty" aria-label="" />
+  `,
+  imports: [SidebarComponent]
+})
+class NamedSidebarsComponent {
+  readonly name = 'Bound name';
+}
+
+describe('SidebarComponent over the page', () => {
+  let layout: BehaviorSubject<boolean>;
+  let fixture: ComponentFixture<OverlaySidebarComponent>;
+  let host: OverlaySidebarComponent;
+  let sidebar: SidebarComponent;
+  let element: HTMLElement;
+
+  const settle = async (target: ComponentFixture<unknown> = fixture) => {
+    await target.whenStable();
+    await nextTask();
+  };
+
+  const query = (selector: string) => fixture.nativeElement.querySelector(selector) as HTMLElement;
+
+  const anchors = () => document.querySelectorAll('.cdk-focus-trap-anchor[tabindex="0"]').length;
+
+  const dialog = () => ({
+    role: element.getAttribute('role'),
+    modal: element.getAttribute('aria-modal'),
+    tabindex: element.getAttribute('tabindex'),
+    name: element.getAttribute('aria-label')
+  });
+
+  const escape = (target: HTMLElement) => {
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    target.dispatchEvent(event);
+    return event;
+  };
+
+  const mount = async (mobile = true) => {
+    layout = new BehaviorSubject(mobile);
+    TestBed.configureTestingModule({ providers: [provideLayout(layout)] });
+    fixture = TestBed.createComponent(OverlaySidebarComponent);
+    await settle();
+    host = fixture.componentInstance;
+    const sidebarRef = fixture.debugElement.query(By.directive(SidebarComponent));
+    sidebar = sidebarRef.componentInstance;
+    element = sidebarRef.nativeElement;
+  };
+
+  const openByPointer = async () => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    query('#opener').click();
+    await settle();
+  };
+
+  it('should be a named modal dialog only while it is open over the page', async () => {
+    await mount();
+    const closedOnMobile = dialog();
+    await openByPointer();
+    const openOnMobile = dialog();
+    layout.next(false);
+    host.visible.set(true);
+    await settle();
+    const visibleOnDesktop = dialog();
+    host.overlaid.set(true);
+    await settle();
+    const overlaidOnDesktop = dialog();
+    const none = { role: null, modal: null, tabindex: null, name: null };
+    expect({ closedOnMobile, openOnMobile, visibleOnDesktop, overlaidOnDesktop }).toEqual({
+      closedOnMobile: none,
+      openOnMobile: { role: 'dialog', modal: 'true', tabindex: '-1', name: 'Sidebar' },
+      visibleOnDesktop: none,
+      overlaidOnDesktop: none
+    });
+  });
+
+  it('should move focus to the sidebar after it opens over the page', async () => {
+    await mount();
+    await openByPointer();
+    expect(document.activeElement).toBe(element);
+  });
+
+  it('should trap focus only while it is open over the page', async () => {
+    await mount();
+    await openByPointer();
+    const open = anchors();
+    sidebar.visible = false;
+    await settle();
+    expect([open, anchors()]).toEqual([2, 0]);
+  });
+
+  it('should remove the focus trap when it is destroyed open', async () => {
+    await mount();
+    await openByPointer();
+    const root = fixture.nativeElement as HTMLElement;
+    const around = () => root.querySelectorAll(':scope > .cdk-focus-trap-anchor').length;
+    const open = around();
+    fixture.destroy();
+    expect([open, around()]).toEqual([2, 0]);
+  });
+
+  it('should close on Escape from inside the panel and prevent its default', async () => {
+    await mount();
+    await openByPointer();
+    const event = escape(query('#inside'));
+    await settle();
+    expect([sidebar.visible, event.defaultPrevented]).toEqual([false, true]);
+  });
+
+  it('should stay open on Escape that another listener handled first', async () => {
+    await mount();
+    await openByPointer();
+    query('#inside').addEventListener('keydown', (event) => event.preventDefault());
+    escape(query('#inside'));
+    await settle();
+    expect(sidebar.visible).toBe(true);
+  });
+
+  it.each([
+    ['a modal', '#in-modal', 'dialog', (h: OverlaySidebarComponent) => h.modal],
+    ['an alert dialog modal', '#in-modal', 'alertdialog', (h: OverlaySidebarComponent) => h.modal],
+    ['an offcanvas', '#in-offcanvas', 'dialog', (h: OverlaySidebarComponent) => h.offcanvas]
+  ])('should leave Escape in %s inside the panel to that dialog', async (_, target, role, nested) => {
+    await mount();
+    host.modalRole.set(role);
+    await openByPointer();
+    nested(host).set(true);
+    await settle();
+    escape(query(target));
+    await settle();
+    expect({ nested: nested(host)(), sidebar: sidebar.visible }).toEqual({ nested: false, sidebar: true });
+  });
+
+  it('should stay open on Escape on desktop', async () => {
+    await mount(false);
+    host.visible.set(true);
+    await settle();
+    escape(query('#inside'));
+    await settle();
+    expect(sidebar.visible).toBe(true);
+  });
+
+  it('should return focus to the toggler that opened it, also when the click left focus on the body', async () => {
+    await mount();
+    await openByPointer();
+    escape(query('#inside'));
+    await settle();
+    expect(document.activeElement).toBe(query('#opener'));
+  });
+
+  it.each([
+    ['a backdrop click', () => backdrops()[0].click()],
+    ['the hide action of a nav link', () => TestBed.inject(SidebarService).toggle({ toggle: 'visible', sidebar })],
+    ['the visible setter', () => (sidebar.visible = false)]
+  ])('should return focus to the toggler after %s', async (_, close) => {
+    await mount();
+    await openByPointer();
+    close();
+    await settle();
+    expect([sidebar.visible, document.activeElement]).toEqual([false, query('#opener')]);
+  });
+
+  it('should return focus to the element focused before when no trigger opened it', async () => {
+    await mount();
+    query('#page').focus();
+    TestBed.inject(SidebarService).toggle({ toggle: 'visible', sidebar });
+    await settle();
+    escape(query('#inside'));
+    await settle();
+    expect([sidebar.visible, document.activeElement]).toEqual([false, query('#page')]);
+  });
+
+  it('should prefer the trigger over the element focused before', async () => {
+    await mount();
+    query('#page').focus();
+    query('#opener').click();
+    await settle();
+    escape(query('#inside'));
+    await settle();
+    expect([sidebar.visible, document.activeElement]).toEqual([false, query('#opener')]);
+  });
+
+  it('should not return focus to a toggler inside the panel', async () => {
+    await mount();
+    await openByPointer();
+    query('#close').click();
+    await settle();
+    expect([sidebar.visible, document.activeElement]).toEqual([false, query('#opener')]);
+  });
+
+  it('should keep focus in the panel when it moves into the layout', async () => {
+    await mount(false);
+    host.visible.set(true);
+    await settle();
+    layout.next(true);
+    await settle();
+    await openByPointer();
+    query('#inside').focus();
+    layout.next(false);
+    await settle();
+    expect([sidebar.visible, document.activeElement, anchors()]).toEqual([true, query('#inside'), 0]);
+  });
+
+  it('should return focus to the toggler when it is destroyed open', async () => {
+    await mount();
+    await openByPointer();
+    host.shown.set(false);
+    await settle();
+    expect(document.activeElement).toBe(query('#opener'));
+  });
+
+  it('should return focus to a trigger passed through sidebarState', async () => {
+    await mount();
+    (document.activeElement as HTMLElement | null)?.blur();
+    sidebar.sidebarState = { visible: true, trigger: query('#opener') };
+    await settle();
+    escape(query('#inside'));
+    await settle();
+    expect([sidebar.visible, document.activeElement]).toEqual([false, query('#opener')]);
+  });
+
+  it('should ignore an Escape replayed after hydration', async () => {
+    await mount();
+    await openByPointer();
+    replay(query('#inside'), new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await settle();
+    expect(sidebar.visible).toBe(true);
+  });
+
+  it('should name the dialog from aria-label or [aria-label] only while it is open over the page', async () => {
+    layout = new BehaviorSubject(true);
+    TestBed.configureTestingModule({ providers: [provideLayout(layout)] });
+    const named = TestBed.createComponent(NamedSidebarsComponent);
+    await settle(named);
+    const ids = ['static', 'attribute', 'input', 'empty'];
+    const names = () => ids.map((id) => named.nativeElement.querySelector(`#${id}`).getAttribute('aria-label'));
+    const closed = names();
+    for (const id of ids) {
+      TestBed.inject(SidebarService).toggle({ toggle: 'visible', id });
+    }
+    await settle(named);
+    expect({ closed, open: names() }).toEqual({
+      closed: [null, null, null, null],
+      open: ['Static name', 'Sidebar', 'Bound name', 'Sidebar']
     });
   });
 });

@@ -11,6 +11,11 @@ export interface ISidebarAction {
   mobile?: boolean;
   sidebar?: SidebarComponent;
   id?: string;
+  /**
+   * Element that gets focus back when the drawer closes. `cSidebarToggle` and `cSidebarToggler` pass their host.
+   * @since 5.7.47
+   */
+  trigger?: HTMLElement;
 }
 
 @Injectable({
@@ -26,7 +31,8 @@ export class SidebarService {
   });
 
   toggle(action: ISidebarAction): void {
-    this.#lastAction = action;
+    const { trigger, ...replayed } = action;
+    this.#lastAction = replayed;
     this.#actions.next(action);
   }
 
