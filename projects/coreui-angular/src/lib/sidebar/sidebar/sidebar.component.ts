@@ -27,6 +27,7 @@ import { ISidebarAction, SidebarService } from '../sidebar.service';
   host: {
     class: 'sidebar',
     '[class]': 'hostClasses()',
+    '[attr.id]': 'id()',
     '[inert]': '!visible || null'
   }
 })
