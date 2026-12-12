@@ -147,6 +147,7 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
    * `aria-modal` attribute of the modal.
    * @returns boolean
    * @default false
+   * @deprecated 5.7.47. No replacement. A shown modal always has `aria-modal`.
    */
   readonly ariaModalInput = input(false, { transform: booleanAttribute, alias: 'ariaModal' });
 

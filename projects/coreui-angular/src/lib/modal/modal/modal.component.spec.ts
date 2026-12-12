@@ -109,6 +109,15 @@ describe('ModalComponent', () => {
     expect(element.classList.contains('show')).toBe(false);
   });
 
+  it('should keep aria-modal on a shown modal when ariaModal is false', async () => {
+    componentRef.setInput('ariaModal', false);
+    componentRef.setInput('visible', true);
+    fixture.detectChanges();
+    await vi.runAllTimersAsync();
+    fixture.detectChanges();
+    expect(element.getAttribute('aria-modal')).toBe('true');
+  });
+
   it('should toggle inert with visibility and never set aria-hidden', async () => {
     expect(element.inert).toBe(true);
     expect(element.getAttribute('aria-hidden')).toBeNull();
