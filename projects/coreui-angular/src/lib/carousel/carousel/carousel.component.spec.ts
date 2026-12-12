@@ -90,7 +90,7 @@ describe('CarouselComponent', () => {
         [pause]="pause()"
         [touch]="touch()"
         [wrap]="wrap()"
-        (itemChange)="changes.push($event)"
+        (itemChange)="onItemChange($event)"
       >
         <c-carousel-indicators />
         <c-carousel-inner>
@@ -113,7 +113,15 @@ class CarouselHostComponent {
   readonly pause = signal<Triggers | Triggers[] | false>('hover');
   readonly touch = signal(true);
   readonly wrap = signal(true);
+  readonly echo = signal(false);
   changes: number[] = [];
+
+  onItemChange(index: number): void {
+    this.changes.push(index);
+    if (this.echo()) {
+      this.activeIndex.set(index);
+    }
+  }
 }
 
 @Component({
@@ -129,6 +137,22 @@ class CarouselHostComponent {
   providers: [{ provide: CarouselConfig, useValue: Object.assign(new CarouselConfig(), { interval: 3000 }) }]
 })
 class CarouselConfigHostComponent {}
+
+@Component({
+  template: `
+    <c-carousel (itemChange)="changes.push($event)">
+      <c-carousel-inner>
+        <c-carousel-item>A</c-carousel-item>
+        <c-carousel-item>B</c-carousel-item>
+      </c-carousel-inner>
+    </c-carousel>
+  `,
+  imports: [CarouselComponent, CarouselInnerComponent, CarouselItemComponent],
+  providers: [{ provide: CarouselConfig, useValue: Object.assign(new CarouselConfig(), { activeIndex: 1 }) }]
+})
+class CarouselConfigStartHostComponent {
+  changes: number[] = [];
+}
 
 describe('CarouselComponent with items', () => {
   let fixture: ComponentFixture<CarouselHostComponent>;
@@ -1200,6 +1224,85 @@ describe('CarouselComponent with items', () => {
     service.animating.set(true);
     indicators()[1].click();
     expect(fixture.componentInstance.changes).toEqual([2]);
+  });
+
+  const setActiveIndex = async (index: number) => {
+    fixture.componentInstance.activeIndex.set(index);
+    await fixture.whenStable();
+  };
+
+  it('should go to the item of an activeIndex set after the start, forward or back from the shown item', async () => {
+    await render();
+    await setActiveIndex(2);
+    expect(fixture.componentInstance.changes).toEqual([2]);
+    expect(service.state.direction).toBe('next');
+
+    await setActiveIndex(1);
+    expect(fixture.componentInstance.changes).toEqual([2, 1]);
+    expect(service.state.direction).toBe('prev');
+    expect(items.map((item) => item.active())).toEqual([false, true, false]);
+  });
+
+  it('should keep the item the user picked after an activeIndex change, until activeIndex changes again', async () => {
+    await render();
+    await setActiveIndex(2);
+    carousel.querySelectorAll<HTMLButtonElement>('.carousel-indicators button')[0].click();
+    await fixture.whenStable();
+
+    service.animating.set(true);
+    await fixture.whenStable();
+    service.animating.set(false);
+    await fixture.whenStable();
+    expect(fixture.componentInstance.changes).toEqual([2, 0]);
+
+    await setActiveIndex(1);
+    expect(fixture.componentInstance.changes).toEqual([2, 0, 1]);
+    expect(service.state.direction).toBe('next');
+  });
+
+  it('should keep the direction of a backward move when the page writes itemChange back into activeIndex', async () => {
+    await render((host) => {
+      host.activeIndex.set(2);
+      host.echo.set(true);
+    });
+    carousel.querySelectorAll<HTMLButtonElement>('.carousel-indicators button')[0].click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.changes).toEqual([0]);
+    expect(service.state.direction).toBe('prev');
+  });
+
+  it('should go to an activeIndex set during an animation once it ends, with the last value', async () => {
+    await render();
+    service.animating.set(true);
+    await setActiveIndex(1);
+    await setActiveIndex(2);
+    expect(fixture.componentInstance.changes).toEqual([]);
+
+    service.animating.set(false);
+    await fixture.whenStable();
+    expect(fixture.componentInstance.changes).toEqual([2]);
+  });
+
+  it('should start on the activeIndex of CarouselConfig and stay there', async () => {
+    const configFixture = TestBed.createComponent(CarouselConfigStartHostComponent);
+    await configFixture.whenStable();
+    await wait(20);
+    const configItems: CarouselItemComponent[] = configFixture.debugElement
+      .queryAll(By.directive(CarouselItemComponent))
+      .map((item) => item.componentInstance);
+    expect(configItems.map((item) => item.active())).toEqual([false, true]);
+    expect(configFixture.componentInstance.changes).not.toContain(0);
+  });
+
+  it('should ignore an activeIndex that is current, out of range or not an integer', async () => {
+    await render();
+    for (const index of [3, 0, -1, Number.NaN, 1.5]) {
+      await setActiveIndex(index);
+    }
+    expect(fixture.componentInstance.changes).toEqual([]);
+
+    await setActiveIndex(1);
+    expect(fixture.componentInstance.changes).toEqual([1]);
   });
 
   it('should name the default indicators by slide number', async () => {

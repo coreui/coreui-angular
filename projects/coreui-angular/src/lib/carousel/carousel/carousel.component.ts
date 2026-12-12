@@ -66,14 +66,32 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   /**
-   * Index of the active item.
+   * Index of the active item. A later change goes to that item after a running transition.
+   * A later index out of range or not an integer is ignored.
    * @returns number
+   * @default 0
    */
   readonly activeIndexInput = input(0, { alias: 'activeIndex', transform: numberAttribute });
 
   readonly activeIndex = linkedSignal({
     source: this.activeIndexInput,
     computation: (value: number) => value
+  });
+
+  readonly #requestedIndex = linkedSignal<number, number | null>({
+    source: this.activeIndexInput,
+    computation: (index, previous) => (previous ? index : null)
+  });
+
+  readonly #requestEffect = effect(() => {
+    const index = this.#requestedIndex();
+    if (index === null || this.#carouselService.animating()) {
+      return;
+    }
+    untracked(() => {
+      this.#requestedIndex.set(null);
+      this.#carouselService.to(index);
+    });
   });
 
   /**
