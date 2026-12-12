@@ -45,7 +45,7 @@ describe('SidebarTogglerDirective', () => {
     await fixture.whenStable();
     const toggle = vi.spyOn(TestBed.inject(SidebarService), 'toggle');
     (fixture.nativeElement as HTMLElement).click();
-    expect(toggle).toHaveBeenCalledWith({ toggle: 'unfoldable', id: 'sidebar-1' });
+    expect(toggle).toHaveBeenCalledWith({ toggle: 'unfoldable', id: 'sidebar-1', trigger: fixture.nativeElement });
   });
 });
 

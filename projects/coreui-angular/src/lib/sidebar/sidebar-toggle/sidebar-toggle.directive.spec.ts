@@ -37,10 +37,7 @@ describe('SidebarToggleDirective', () => {
   });
 
   it('should create an instance', () => {
-    TestBed.runInInjectionContext(() => {
-      const directive = new SidebarToggleDirective();
-      expect(directive).toBeTruthy();
-    });
+    expect(debugElements[0].injector.get(SidebarToggleDirective)).toBeTruthy();
   });
 
   it('should find all directive instances', () => {
@@ -54,7 +51,7 @@ describe('SidebarToggleDirective', () => {
     button.click();
 
     expect(toggleSpy).toHaveBeenCalledTimes(1);
-    expect(toggleSpy).toHaveBeenCalledWith({ toggle: 'visible', id: '' });
+    expect(toggleSpy).toHaveBeenCalledWith({ toggle: 'visible', id: '', trigger: button });
   });
 
   it('should toggle sidebar with unfoldable toggle', () => {
@@ -64,7 +61,7 @@ describe('SidebarToggleDirective', () => {
     button.click();
 
     expect(toggleSpy).toHaveBeenCalledTimes(1);
-    expect(toggleSpy).toHaveBeenCalledWith({ toggle: 'unfoldable', id: '' });
+    expect(toggleSpy).toHaveBeenCalledWith({ toggle: 'unfoldable', id: '', trigger: button });
   });
 
   it('should toggle sidebar with both id and toggle specified', () => {
@@ -74,7 +71,7 @@ describe('SidebarToggleDirective', () => {
     button.click();
 
     expect(toggleSpy).toHaveBeenCalledTimes(1);
-    expect(toggleSpy).toHaveBeenCalledWith({ toggle: 'visible', id: 'sidebar-2' });
+    expect(toggleSpy).toHaveBeenCalledWith({ toggle: 'visible', id: 'sidebar-2', trigger: button });
   });
 
   it('should prevent default event behavior', () => {
