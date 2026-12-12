@@ -79,6 +79,13 @@ export class CarouselService {
     }
   }
 
+  slide(direction: 'next' | 'prev'): void {
+    if (this.animating()) {
+      return;
+    }
+    this.state = { activeItemIndex: this.direction(direction) };
+  }
+
   reset(): void {
     this.state = {
       activeItemIndex: -1,

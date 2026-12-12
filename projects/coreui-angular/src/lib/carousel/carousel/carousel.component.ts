@@ -270,13 +270,12 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
         takeUntilDestroyed(this.#destroyRef)
       )
       .subscribe(([touchstart, touchend]) => {
-        if (!this.touch() || this.#carouselService.animating()) {
+        if (!this.touch()) {
           return;
         }
         const distanceX = touchstart.touches?.[0]?.clientX - touchend.changedTouches?.[0]?.clientX || 0;
         if (Math.abs(distanceX) > 0.3 * carouselElement.clientWidth) {
-          const nextIndex = this.#carouselService.direction(distanceX > 0 ? 'next' : 'prev');
-          this.#carouselService.state = { activeItemIndex: nextIndex };
+          this.#carouselService.slide(distanceX > 0 ? 'next' : 'prev');
         }
       });
   }
