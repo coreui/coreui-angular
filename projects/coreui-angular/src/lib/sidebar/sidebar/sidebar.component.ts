@@ -1,10 +1,13 @@
 import {
+  afterNextRender,
   booleanAttribute,
   Component,
   computed,
   DOCUMENT,
   effect,
+  ElementRef,
   inject,
+  Injector,
   input,
   linkedSignal,
   OnDestroy,
@@ -14,21 +17,30 @@ import {
   signal,
   untracked
 } from '@angular/core';
+import { FocusTrap, FocusTrapFactory } from '@angular/cdk/a11y';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { Subscription } from 'rxjs';
 
 import { BackdropService } from '../../backdrop/backdrop.service';
+import { isReplayedEvent } from '../../shared/event.utils';
+import { restoreFocus } from '../../shared/focus.utils';
 import { ISidebarAction, SidebarService } from '../sidebar.service';
 
 @Component({
   selector: 'c-sidebar',
   exportAs: 'cSidebar',
   template: '<ng-content />',
+  styles: ':host:focus { outline: 0; }',
   host: {
     class: 'sidebar',
     '[class]': 'hostClasses()',
+    '[attr.aria-label]': 'drawer() ? ariaLabel() || "Sidebar" : null',
+    '[attr.aria-modal]': 'drawer() || null',
     '[attr.id]': 'id()',
-    '[inert]': '!visible || null'
+    '[attr.role]': 'drawer() ? "dialog" : null',
+    '[attr.tabindex]': 'drawer() ? -1 : null',
+    '[inert]': '!visible || null',
+    '(keydown)': 'onKeydown($event)'
   }
 })
 export class SidebarComponent implements OnDestroy, OnInit {
@@ -37,10 +49,16 @@ export class SidebarComponent implements OnDestroy, OnInit {
   readonly #breakpointObserver = inject(BreakpointObserver);
   readonly #sidebarService = inject(SidebarService);
   readonly #backdropService = inject(BackdropService);
+  readonly #focusTrapFactory = inject(FocusTrapFactory);
+  readonly #hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly #injector = inject(Injector);
 
   #backdrop?: HTMLDivElement;
   #backdropClickUnlisten?: () => void;
   #desktopVisible = false;
+  #focusBeforeDrawer: HTMLElement | null = null;
+  #focusTrap?: FocusTrap;
+  #trigger: HTMLElement | null = null;
   readonly #mobile = signal(false);
   #layoutChangeSubscription!: Subscription;
   #stateToggleSubscription!: Subscription;
@@ -55,6 +73,14 @@ export class SidebarComponent implements OnDestroy, OnInit {
     }),
     { set: (action) => this.#apply(action) }
   );
+
+  /**
+   * Accessible name of the drawer below the mobile breakpoint.
+   * @returns string
+   * @default 'Sidebar'
+   * @since 5.7.47
+   */
+  readonly ariaLabel = input<string | null | undefined>(undefined, { alias: 'aria-label' });
 
   /**
    * Text colored for a light or dark background.
@@ -144,9 +170,14 @@ export class SidebarComponent implements OnDestroy, OnInit {
     });
   });
 
-  readonly #backdropEffect = effect(() => {
-    const open = this.#mobile() && this.#visible();
-    untracked(() => this.#setBackdrop(open));
+  protected readonly drawer = computed(() => this.#mobile() && this.#visible());
+
+  readonly #drawerEffect = effect(() => {
+    const drawer = this.drawer();
+    untracked(() => {
+      this.#setBackdrop(drawer);
+      this.#setDrawer(drawer);
+    });
   });
 
   set visible(value: boolean) {
@@ -214,7 +245,20 @@ export class SidebarComponent implements OnDestroy, OnInit {
     this.stateToggleSubscribe(false);
     this.layoutChangeSubscribe(false);
     this.#setBackdrop(false);
+    this.#closeDrawer(true);
+    this.#focusTrap?.destroy();
     this.#sidebarService.release(this);
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (isReplayedEvent(event)) {
+      return;
+    }
+    const dialog = (event.target as Element | null)?.closest?.('[role="dialog"], [role="alertdialog"]');
+    if (event.key === 'Escape' && !event.defaultPrevented && dialog === this.#hostElement.nativeElement) {
+      event.preventDefault();
+      this.#apply({ visible: false });
+    }
   }
 
   setInitialState(): void {
@@ -226,7 +270,7 @@ export class SidebarComponent implements OnDestroy, OnInit {
     });
   }
 
-  #apply({ narrow, toggle, unfoldable, visible }: ISidebarAction): void {
+  #apply({ narrow, toggle, trigger, unfoldable, visible }: ISidebarAction): void {
     untracked(() => {
       if (narrow !== undefined) {
         this.#narrow.set(narrow);
@@ -237,6 +281,9 @@ export class SidebarComponent implements OnDestroy, OnInit {
       }
       const nextVisible = toggle === 'visible' || visible === 'toggle' ? !this.#visible() : visible;
       if (nextVisible !== undefined) {
+        if (trigger && nextVisible && this.#mobile() && !this.#visible()) {
+          this.#trigger = trigger;
+        }
         this.#visible.set(nextVisible);
       }
     });
@@ -253,6 +300,31 @@ export class SidebarComponent implements OnDestroy, OnInit {
       this.#backdropClickUnlisten = undefined;
       this.#backdrop = this.#backdropService.clearBackdrop(this.#backdrop);
     }
+  }
+
+  #setDrawer(drawer: boolean): void {
+    if (!drawer) {
+      this.#closeDrawer(!this.#visible());
+      return;
+    }
+    const host = this.#hostElement.nativeElement;
+    this.#focusBeforeDrawer = this.#document.activeElement as HTMLElement | null;
+    this.#focusTrap ??= this.#focusTrapFactory.create(host, true);
+    this.#focusTrap.enabled = true;
+    this.#focusTrap.attachAnchors();
+    afterNextRender({ write: () => host.focus({ preventScroll: true }) }, { injector: this.#injector });
+  }
+
+  #closeDrawer(returnFocus: boolean): void {
+    if (!this.#focusTrap?.enabled) {
+      return;
+    }
+    this.#focusTrap.enabled = false;
+    if (returnFocus) {
+      restoreFocus(this.#hostElement.nativeElement, [this.#trigger, this.#focusBeforeDrawer]);
+    }
+    this.#trigger = null;
+    this.#focusBeforeDrawer = null;
   }
 
   private stateToggleSubscribe(subscribe: boolean = true): void {

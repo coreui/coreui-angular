@@ -1,4 +1,4 @@
-import { Directive, inject, input } from '@angular/core';
+import { Directive, ElementRef, inject, input } from '@angular/core';
 
 import { isReplayedEvent } from '../../shared/event.utils';
 import { SidebarService } from '../sidebar.service';
@@ -14,6 +14,7 @@ import { SidebarService } from '../sidebar.service';
   }
 })
 export class SidebarToggleDirective {
+  readonly #elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly #sidebarService = inject(SidebarService);
 
   /**
@@ -34,6 +35,6 @@ export class SidebarToggleDirective {
       return;
     }
     $event.preventDefault();
-    this.#sidebarService.toggle({ toggle: this.toggle(), id: this.id() });
+    this.#sidebarService.toggle({ toggle: this.toggle(), id: this.id(), trigger: this.#elementRef.nativeElement });
   }
 }

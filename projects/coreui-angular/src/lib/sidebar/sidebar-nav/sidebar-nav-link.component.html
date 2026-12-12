@@ -27,6 +27,7 @@
   @default {
     <a
       (click)="linkClicked()"
+      [ariaCurrentWhenActive]="linkItem.linkProps?.ariaCurrentWhenActive ?? 'page'"
       [cHtmlAttr]="linkItem.attributes ?? {}"
       [fragment]="$safeNavigationMigration(linkItem.linkProps?.fragment)"
       [class]="linkItem | cSidebarNavLink"
