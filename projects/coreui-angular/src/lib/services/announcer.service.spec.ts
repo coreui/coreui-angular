@@ -15,10 +15,11 @@ describe('AnnouncerService', () => {
   });
 
   afterEach(() => {
+    vi.runAllTimers();
+    vi.useRealTimers();
     document
       .querySelectorAll('[data-coreui-live-announcer], [aria-modal], dialog')
       .forEach((element) => element.remove());
-    vi.useRealTimers();
   });
 
   it('should be created', () => {
