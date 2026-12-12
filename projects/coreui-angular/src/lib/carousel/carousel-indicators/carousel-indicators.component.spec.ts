@@ -73,9 +73,14 @@ describe('CarouselIndicatorsComponent with a page template', () => {
     service.setIndex({ active: 1 });
     await fixture.whenStable();
 
-    const labels = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button')).map((button) =>
-      button.getAttribute('aria-label')
-    );
-    expect(labels).toEqual(['Pokaż 1', 'Pokaż 2', 'Pokaż 3']);
+    const labels = () =>
+      Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button')).map((button) =>
+        button.getAttribute('aria-label')
+      );
+    expect(labels()).toEqual(['Pokaż 1', 'Pokaż 2', 'Pokaż 3']);
+
+    service.setItems([{} as any, {} as any, {} as any, {} as any]);
+    await fixture.whenStable();
+    expect(labels()).toEqual(['Pokaż 1', 'Pokaż 2', 'Pokaż 3', 'Pokaż 4']);
   });
 });

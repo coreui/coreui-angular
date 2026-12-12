@@ -67,7 +67,8 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
 
   /**
    * Index of the active item. A later change goes to that item after a running transition.
-   * A later index out of range or not an integer is ignored.
+   * Items that register on an empty carousel start on the last value set while it was empty, else on the first item.
+   * An index out of range or not an integer gives the first item at the start and is ignored later.
    * @returns number
    * @default 0
    */
@@ -126,7 +127,7 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   /**
    * Pauses autoplay. `'hover'`: pointer over the carousel. `'focusin'` or `'focus'`: keyboard focus on or inside it
    * (`:focus-visible` or a key press). `'click'` does not pause, `false` never pauses.
-   * A slide change restarts autoplay.
+   * A slide change restarts autoplay. A change of the item list does not start it while paused.
    * @returns Triggers | Triggers[] | false
    * @default ['hover', 'focusin']
    */
@@ -148,8 +149,7 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   );
 
   readonly #cycleEffect = effect(() => {
-    const hovered = this.#pauseTriggers().includes('hover') && this.hovered();
-    const paused = this.#pausedByFocus() || hovered;
+    const paused = this.#isPaused();
     this.interval();
     this.#visible();
     this.direction();
@@ -196,10 +196,8 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
 
   ngAfterContentInit(): void {
     this.intersectionServiceSubscribe();
-    this.#carouselService.state = {
-      activeItemIndex: this.activeIndex(),
-      transition: this.transition()
-    };
+    this.#carouselService.state = { transition: this.transition() };
+    this.#carouselService.start(this.activeIndex());
     this.swipeSubscribe();
   }
 
@@ -235,11 +233,11 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
     const itemInterval = items[activeItemIndex]?.interval() ?? 0;
     const interval = itemInterval > 0 ? itemInterval : this.interval();
     const direction = this.direction();
-    const isEndItem = direction === 'next' ? activeItemIndex === items.length - 1 : activeItemIndex === 0;
-    if (interval > 0 && this.#visible() && (this.wrap() || !isEndItem)) {
+    if (interval > 0 && items.length && this.#visible() && !this.#stopsAtEnd(direction)) {
       this.timerId = setTimeout(() => {
-        const nextIndex = this.#carouselService.direction(direction);
-        this.#carouselService.state = { activeItemIndex: nextIndex };
+        if (!this.#stopsAtEnd(direction)) {
+          this.#carouselService.state = { activeItemIndex: this.#carouselService.direction(direction) };
+        }
       }, interval);
     }
   }
@@ -253,9 +251,21 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
     this.#carouselService.carouselIndex$.pipe(takeUntilDestroyed(this.#destroyRef)).subscribe((nextItem) => {
       if ('active' in nextItem && typeof nextItem.active === 'number') {
         this.itemChange?.emit(nextItem.active);
+        if (!nextItem.listChange || !this.#isPaused()) {
+          this.setTimer();
+        }
       }
-      this.setTimer();
     });
+  }
+
+  #stopsAtEnd(direction: 'next' | 'prev'): boolean {
+    const { activeItemIndex = -1, items = [] } = this.#carouselService.state;
+    return !this.wrap() && activeItemIndex === (direction === 'next' ? items.length - 1 : 0);
+  }
+
+  #isPaused(): boolean {
+    const hovered = this.#pauseTriggers().includes('hover') && this.hovered();
+    return this.#pausedByFocus() || hovered;
   }
 
   private intersectionServiceSubscribe(): void {

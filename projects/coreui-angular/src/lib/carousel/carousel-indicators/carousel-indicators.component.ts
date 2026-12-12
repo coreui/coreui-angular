@@ -15,8 +15,12 @@ export class CarouselIndicatorsComponent implements OnInit {
   readonly #destroyRef = inject(DestroyRef);
   readonly #carouselService = inject(CarouselService);
 
-  items: (number | undefined)[] = [];
+  readonly #items = signal<(number | undefined)[]>([]);
   readonly active = signal(0);
+
+  get items(): (number | undefined)[] {
+    return this.#items();
+  }
 
   readonly contentTemplates = contentChildren(TemplateIdDirective, { descendants: true });
 
@@ -32,7 +36,7 @@ export class CarouselIndicatorsComponent implements OnInit {
 
   ngOnInit(): void {
     this.#carouselService.carouselIndex$.pipe(takeUntilDestroyed(this.#destroyRef)).subscribe((nextIndex) => {
-      this.items = this.#carouselService?.state?.items?.map((item) => item.index) ?? [];
+      this.#items.set(this.#carouselService?.state?.items?.map((item) => item.index) ?? []);
       if ('active' in nextIndex) {
         this.active.set(nextIndex.active ?? 0);
       }

@@ -5,6 +5,7 @@ import { CarouselItemComponent } from './carousel-item/carousel-item.component';
 
 export interface ICarouselIndex {
   active?: number;
+  listChange?: boolean;
 }
 
 @Injectable()
@@ -31,6 +32,8 @@ export class CarouselService {
     transition: 'slide'
   };
 
+  #pendingIndex: number | null = null;
+
   get state(): ICarouselState {
     return this.#state;
   }
@@ -45,17 +48,31 @@ export class CarouselService {
   }
 
   setItems(newItems: any): void {
-    if (newItems.length) {
-      const itemsArray = newItems;
-      itemsArray.forEach((item: CarouselItemComponent, i: number) => {
-        item.index = i;
-      });
-      this.state = {
-        items: [...itemsArray]
-      };
-    } else {
+    const { activeItemIndex = -1, items = [] } = this.state;
+    if (!newItems.length) {
       this.reset();
+      return;
     }
+    if (
+      newItems.length === items.length &&
+      newItems.every((item: CarouselItemComponent, index: number) => item === items[index])
+    ) {
+      return;
+    }
+    newItems.forEach((item: CarouselItemComponent, index: number) => {
+      item.index = index;
+    });
+    this.#state = { ...this.#state, items: [...newItems] };
+    if (this.#pendingIndex === null) {
+      this.#followShownItem(items[activeItemIndex], activeItemIndex);
+    } else {
+      this.#applyPendingIndex();
+    }
+  }
+
+  start(index: number): void {
+    this.#pendingIndex = index;
+    this.#applyPendingIndex();
   }
 
   setNextIndex(nextIndex: any): void {
@@ -75,7 +92,7 @@ export class CarouselService {
           ? itemsCount - 1
           : activeItemIndex - 1;
     } else {
-      return 0;
+      return activeItemIndex;
     }
   }
 
@@ -87,14 +104,12 @@ export class CarouselService {
   }
 
   to(index: number): void {
-    const { activeItemIndex = -1, items = [] } = this.state;
-    if (
-      this.animating() ||
-      index === activeItemIndex ||
-      !Number.isInteger(index) ||
-      index < 0 ||
-      index >= items.length
-    ) {
+    if (this.#pendingIndex !== null) {
+      this.#pendingIndex = index;
+      return;
+    }
+    const { activeItemIndex = -1 } = this.state;
+    if (this.animating() || index === activeItemIndex || !this.#isItemIndex(index)) {
       return;
     }
     this.state = { direction: index < activeItemIndex ? 'prev' : 'next', activeItemIndex: index };
@@ -107,5 +122,34 @@ export class CarouselService {
       direction: 'next',
       transition: 'slide'
     };
+    this.#pendingIndex ??= 0;
+  }
+
+  #applyPendingIndex(): void {
+    const index = this.#pendingIndex;
+    if (index === null || !this.state.items?.length) {
+      return;
+    }
+    this.#pendingIndex = null;
+    this.#showListItem(this.#isItemIndex(index) ? index : 0);
+  }
+
+  #followShownItem(shownItem: CarouselItemComponent | undefined, shownIndex: number): void {
+    const { items = [] } = this.state;
+    const index = shownItem ? items.indexOf(shownItem) : -1;
+    if (index === shownIndex) {
+      this.setIndex({});
+      return;
+    }
+    this.#showListItem(index === -1 ? Math.min(shownIndex, items.length - 1) : index);
+  }
+
+  #showListItem(activeItemIndex: number): void {
+    this.#state = { ...this.#state, activeItemIndex };
+    this.setIndex({ active: activeItemIndex, listChange: true });
+  }
+
+  #isItemIndex(index: number): boolean {
+    return Number.isInteger(index) && index >= 0 && index < (this.state.items?.length ?? 0);
   }
 }
