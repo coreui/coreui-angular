@@ -1,5 +1,16 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, effect, inject, input, signal, Type, untracked, viewChild } from '@angular/core';
+import {
+  Component,
+  ComponentRef,
+  effect,
+  inject,
+  input,
+  signal,
+  Type,
+  untracked,
+  viewChild,
+  ViewContainerRef
+} from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
@@ -29,19 +40,26 @@ const provideLayout = (layout: Observable<boolean>) => ({
   }
 });
 
+@Component({
+  template: '<ng-container #outlet />'
+})
+class SidebarOutletComponent {
+  readonly outlet = viewChild.required('outlet', { read: ViewContainerRef });
+}
+
 describe('SidebarComponent', () => {
   let component: SidebarComponent;
-  let fixture: ComponentFixture<SidebarComponent>;
+  let componentRef: ComponentRef<SidebarComponent>;
+  let element: HTMLElement;
+  let fixture: ComponentFixture<SidebarOutletComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [SidebarComponent]
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(SidebarComponent);
+    fixture = TestBed.createComponent(SidebarOutletComponent);
+    componentRef = fixture.componentInstance.outlet().createComponent(SidebarComponent);
     await fixture.whenStable();
 
-    component = fixture.componentInstance;
+    component = componentRef.instance;
+    element = componentRef.location.nativeElement;
   });
 
   it('should create', () => {
@@ -49,25 +67,25 @@ describe('SidebarComponent', () => {
   });
 
   it('should have css classes', () => {
-    expect(fixture.nativeElement.classList.contains('sidebar-fixed')).toBe(true);
+    expect(element.classList.contains('sidebar-fixed')).toBe(true);
   });
 
   it('should toggle inert with visibility', async () => {
-    expect(fixture.nativeElement.inert).toBe(true);
+    expect(element.inert).toBe(true);
 
     component.sidebarState = { visible: true };
     await fixture.whenStable();
-    expect(fixture.nativeElement.inert).toBeFalsy();
+    expect(element.inert).toBeFalsy();
 
     component.sidebarState = { visible: false };
     await fixture.whenStable();
-    expect(fixture.nativeElement.inert).toBe(true);
+    expect(element.inert).toBe(true);
   });
 
   it('should apply the first input set after the first render', async () => {
-    fixture.componentRef.setInput('visible', true);
+    componentRef.setInput('visible', true);
     await fixture.whenStable();
-    expect(fixture.nativeElement.classList.contains('show')).toBe(true);
+    expect(element.classList.contains('show')).toBe(true);
     expect(component.sidebarState.visible).toBe(true);
   });
 });
@@ -121,6 +139,10 @@ describe('SidebarComponent state', () => {
     expect(startElement.classList.contains('sidebar-narrow-unfoldable')).toBe(false);
   });
 
+  it('should keep a static id on the host', () => {
+    expect([startElement.id, endElement.id]).toEqual(['start', 'end']);
+  });
+
   it('should apply a state addressed by id only to that sidebar', async () => {
     service.toggle({ id: 'end', visible: true });
     await fixture.whenStable();
@@ -150,11 +172,18 @@ describe('SidebarComponent state', () => {
 
 @Component({
   template: `
-    <c-sidebar [(visible)]="visible" [narrow]="narrow()" [overlaid]="overlaid()" [unfoldable]="unfoldable()" />
+    <c-sidebar
+      [(visible)]="visible"
+      [id]="id()"
+      [narrow]="narrow()"
+      [overlaid]="overlaid()"
+      [unfoldable]="unfoldable()"
+    />
   `,
   imports: [SidebarComponent]
 })
 class BoundSidebarComponent {
+  readonly id = signal<string | undefined>('start');
   readonly narrow = signal(false);
   readonly overlaid = signal(false);
   readonly unfoldable = signal(false);
@@ -198,6 +227,18 @@ describe('SidebarComponent inputs', () => {
     expect(element.classList.contains('hide')).toBe(true);
     expect(element.inert).toBe(true);
     expect(sidebar.sidebarState.visible).toBe(false);
+  });
+
+  it('should render a bound id on the host and follow its changes', async () => {
+    expect(element.id).toBe('start');
+
+    host.id.set('end');
+    await fixture.whenStable();
+    expect(element.id).toBe('end');
+
+    host.id.set(undefined);
+    await fixture.whenStable();
+    expect(element.hasAttribute('id')).toBe(false);
   });
 
   it('should apply a narrow input change to the sidebar state', async () => {
