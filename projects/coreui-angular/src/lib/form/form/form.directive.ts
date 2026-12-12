@@ -6,7 +6,7 @@ import { booleanAttribute, Directive, input } from '@angular/core';
 })
 export class FormDirective {
   /**
-   * Mark a form as validated. If you set it `true`, all validation styles will be applied to the form
+   * Marks the form as validated. `true` applies all validation styles.
    * @returns boolean
    * @default false
    */

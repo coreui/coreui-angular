@@ -7,7 +7,7 @@ import { Component, input, InputSignal } from '@angular/core';
 })
 export class ButtonToolbarComponent {
   /**
-   * Default role attr for ButtonToolbar
+   * Role of the toolbar.
    * @returns string
    * @default 'toolbar'
    */

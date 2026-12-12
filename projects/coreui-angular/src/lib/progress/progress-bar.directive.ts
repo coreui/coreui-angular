@@ -46,47 +46,47 @@ export class ProgressBarDirective {
   });
 
   /**
-   * Use to animate the stripes right to left via CSS3 animations.
+   * Animates the stripes right to left via CSS3 animations.
    * @returns boolean
    */
   readonly animated = input<boolean, unknown>(undefined, { transform: booleanAttribute });
 
   /**
-   * Sets the color context of the component to one of CoreUI’s themed colors.
+   * Themed color of the component.
    * @returns Colors
    */
   readonly color = input<Colors>();
 
   /**
-   * Number of decimal places to round the computed percent value to.
+   * Decimal places to round the computed percent to.
    * @returns number
    * @default 0
    */
   readonly precision = input(0, { transform: numberAttribute });
 
   /**
-   * The percent value the ProgressBar.
+   * Value of the progress bar, from 0 to `max`.
    * @returns number
    * @default 0
    */
   readonly value = input(0, { transform: numberAttribute });
 
   /**
-   * Set the progress bar variant to optional striped.
+   * Progress bar variant.
    * @values 'striped'
    * @default undefined
    */
   readonly variant = input<'striped'>();
 
   /**
-   * The max value of the ProgressBar.
+   * Max value of the progress bar.
    * @returns number
    * @default 100
    */
   readonly max = input(100, { transform: numberAttribute });
 
   /**
-   * Set default html role attribute.
+   * Default HTML role attribute.
    * @returns string
    */
   readonly role = input<string>('progressbar');

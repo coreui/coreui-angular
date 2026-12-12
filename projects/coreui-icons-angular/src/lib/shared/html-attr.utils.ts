@@ -12,7 +12,7 @@ export const splitClasses = (classes: unknown): string[] =>
     .filter(Boolean);
 
 /**
- * Lists the own keys of a map with their values, without the keys set to `undefined`.
+ * Own keys of a map with their values, without keys set to `undefined`.
  * @param map names mapped to values
  * @returns the name and value pairs
  */
@@ -20,7 +20,7 @@ const ownEntries = (map: unknown): [string, unknown][] =>
   Object.entries(map && typeof map === 'object' ? map : {}).filter(([, value]) => value !== undefined);
 
 /**
- * Turns a style property name into its dash-case form, the form of the `style` attribute.
+ * Dash-case form of a style property name, as in the `style` attribute.
  * @param property a style property name in camelCase or dash-case
  * @returns the dash-case name
  */
@@ -28,7 +28,7 @@ const dashCase = (property: string): string =>
   property.startsWith('--') ? property : property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 /**
- * Picks the renderer flags for a style property: dash-case for a name with a dash.
+ * Renderer flags for a style property: dash-case for a name with a dash.
  * @param property a style property name in camelCase or dash-case
  * @returns the renderer flags
  */
@@ -36,7 +36,7 @@ const styleFlags = (property: string): RendererStyleFlags2 | undefined =>
   property.includes('-') ? RendererStyleFlags2.DashCase : undefined;
 
 /**
- * Lists the property names of a `style` value: the keys of a style object or the declarations of a style string.
+ * Property names of a `style` value: style object keys or style string declarations.
  * @param style a style object or a style string
  * @returns the property names, those of a style string in lowercase except for custom properties
  */
@@ -59,8 +59,7 @@ export interface HtmlAttributeNames {
 }
 
 /**
- * Lists the names a map of HTML attributes writes: its attributes other than `class` and `style`, its classes and
- * its style properties.
+ * Names a map of HTML attributes writes: attributes other than `class` and `style`, classes, style properties.
  * @param attributes attribute names mapped to their values
  * @returns the names
  */
@@ -74,8 +73,8 @@ export const htmlAttributeNames = (attributes?: Record<string, unknown>): HtmlAt
 };
 
 /**
- * Takes off an element the classes, style properties and attributes the previous map of HTML attributes wrote and
- * neither the next map nor the element's static names have.
+ * Removes the classes, style properties and attributes the previous map wrote,
+ * unless the next map or the element's static names have them.
  * @param renderer the renderer that writes to the element
  * @param element the element to write to
  * @param previous the names the previous map wrote
@@ -105,9 +104,9 @@ export const removeHtmlAttributes = (
 };
 
 /**
- * Writes the own keys of a map of HTML attributes to an element: `class` adds each class, a `style` object sets
- * each property, any other value sets the attribute. `null` removes the attribute, except for `class` and `style`,
- * where it changes nothing; a `style` string is set as the attribute. `undefined` counts as a missing key.
+ * Writes the own keys of a map of HTML attributes to an element. `class` adds each class.
+ * A `style` object sets each property, a `style` string the attribute. Other values set the attribute.
+ * `null` removes it, but changes nothing for `class` and `style`. `undefined` counts as a missing key.
  * @param renderer the renderer that writes to the element
  * @param element the element to write to
  * @param attributes attribute names mapped to their values

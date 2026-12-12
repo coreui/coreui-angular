@@ -32,7 +32,7 @@ export class AccordionItemComponent implements OnInit, OnDestroy {
   readonly #accordionService = inject(AccordionService);
 
   /**
-   * Toggle an accordion item programmatically
+   * Visibility of the item, to toggle it programmatically.
    * @returns boolean
    * @default false
    */

@@ -14,7 +14,7 @@ export class OffcanvasToggleDirective {
   readonly #offcanvasService = inject(OffcanvasService);
 
   /**
-   * Html id attr of offcanvas to toggle.
+   * HTML id of the offcanvas to toggle.
    * @returns string
    */
   readonly id = input<string>(undefined, { alias: 'cOffcanvasToggle' });

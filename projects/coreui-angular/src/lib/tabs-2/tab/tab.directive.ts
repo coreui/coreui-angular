@@ -70,14 +70,14 @@ export class TabDirective implements FocusableOption, OnInit {
   readonly itemKey: InputSignal<string | number> = input.required<string | number>();
 
   /**
-   * Element id attribute
+   * Element id attribute.
    * @returns string | null | undefined
    * @default `{c-tabs id}-tab-{itemKey}`
    */
   readonly id: InputSignal<string | null | undefined> = input<string | null | undefined>();
 
   /**
-   * aria-controls attribute
+   * `aria-controls` attribute.
    * @returns string | null | undefined
    * @default id of the `c-tab-panel` with the same `itemKey`, otherwise `{c-tabs id}-panel-{itemKey}`
    */

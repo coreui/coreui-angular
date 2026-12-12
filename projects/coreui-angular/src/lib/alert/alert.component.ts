@@ -49,28 +49,28 @@ export class AlertComponent {
   readonly ariaCloseLabel = input('Close');
 
   /**
-   * Sets the color context of the component to one of CoreUI’s themed colors.
+   * Themed color of the component.
    * @returns Colors
    * @default 'primary'
    */
   readonly color = input<Colors>('primary');
 
   /**
-   * Default role for alert
+   * Role of the alert.
    * @returns string
    * @default 'alert'
    */
   readonly role = input('alert');
 
   /**
-   * Set the alert variant to a solid.
+   * Alert variant.
    * @returns 'solid'
    * @default undefined
    */
   readonly variant = input<'solid'>();
 
   /**
-   * Optionally adds a close button to the alert and allow it to self-dismiss.
+   * Adds a close button that dismisses the alert.
    * @returns boolean
    * @default false
    */
@@ -84,7 +84,7 @@ export class AlertComponent {
   readonly fade = input(false, { transform: booleanAttribute });
 
   /**
-   * Toggle the visibility of the alert component.
+   * Visibility of the alert.
    * @returns boolean
    * @default true
    */
@@ -93,7 +93,7 @@ export class AlertComponent {
   readonly visible = linkedSignal(this.visibleInput);
 
   /**
-   * Event triggered on the alert visibility change.
+   * Emits on visibility change.
    * @returns boolean
    */
   readonly visibleChange = output<boolean>();

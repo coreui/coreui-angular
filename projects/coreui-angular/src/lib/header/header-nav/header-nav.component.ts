@@ -12,7 +12,7 @@ import { Component, input } from '@angular/core';
 })
 export class HeaderNavComponent {
   /**
-   * Default role for header-nav
+   * Role of the nav.
    * @returns string
    * @default 'navigation'
    */

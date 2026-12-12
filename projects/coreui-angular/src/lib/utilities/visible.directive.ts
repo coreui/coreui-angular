@@ -5,7 +5,7 @@ import { Directive, effect, inject, input, TemplateRef, ViewContainerRef } from 
   exportAs: 'cVisible'
 })
 /**
- * A directive that conditionally includes a template based on the value of an input boolean.
+ * Includes a template conditionally, based on a boolean input.
  *
  * @example
  * ```html

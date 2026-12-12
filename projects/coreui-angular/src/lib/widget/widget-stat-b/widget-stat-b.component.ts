@@ -15,38 +15,37 @@ export class WidgetStatBComponent extends CardComponent {
   }
 
   /**
-   * Sets the color context of the component to one of CoreUI themed colors.
+   * Themed color of the component.
    * @returns Colors
    */
   // override readonly color: InputSignal<Colors | undefined> = input();
 
   /**
-   * Sets the text-color context of the component to one of CoreUI themed colors.
-   * via TextColorDirective
+   * Themed text color of the component, via `TextColorDirective`.
    * @returns TextColors
    */
   // override readonly textColor: InputSignal<TextColors | undefined> = input();
 
   /**
-   * Title of the widget to display
+   * Widget title.
    * @returns string
    */
   readonly title: InputSignal<string | undefined> = input<string>();
 
   /**
-   * Helper text for your widget.
+   * Widget helper text.
    * @returns string
    */
   readonly text: InputSignal<string | undefined> = input<string>();
 
   /**
-   * Value for your widget to display
+   * Widget value.
    * @returns string
    */
   readonly value: InputSignal<string | undefined> = input<string>();
 
   /**
-   * Invert colors from their default dark shade.
+   * Inverts colors from their default dark shade.
    * @returns boolean
    */
   readonly inverse: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });

@@ -9,31 +9,31 @@ import { booleanAttribute, computed, Directive, input, InputSignal, InputSignalW
 })
 export class ImgDirective {
   /**
-   * Set the horizontal aligment.
+   * Horizontal alignment.
    * @returns {'' | 'start' | 'end' | 'center'}
    */
   readonly align: InputSignal<'' | 'start' | 'end' | 'center'> = input<'' | 'start' | 'end' | 'center'>('');
 
   /**
-   * Make image responsive.
+   * Responsive image.
    * @returns boolean
    */
   readonly fluid: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
   /**
-   * Make image rounded.
+   * Rounded image.
    * @returns boolean
    */
   readonly rounded: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
   /**
-   * Give an image a rounded 1px border appearance.
+   * Rounded 1px border.
    * @returns boolean
    */
   readonly thumbnail: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
   /**
-   * Color for image placeholder.
+   * Placeholder color.
    */
   readonly placeholderColor = input('transparent');
 

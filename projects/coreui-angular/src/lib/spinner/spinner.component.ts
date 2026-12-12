@@ -12,7 +12,7 @@ import { Colors } from '../coreui.types';
 })
 export class SpinnerComponent {
   /**
-   * Sets the color context of the component to one of CoreUI’s themed colors.
+   * Themed color of the component.
    * @returns Colors
    */
   readonly color = input<Colors>();
@@ -25,19 +25,19 @@ export class SpinnerComponent {
   readonly label = input('Loading...');
 
   /**
-   * Size the component small.
+   * Size of the component.
    * @returns 'sm'
    */
   readonly size = input<'sm'>();
 
   /**
-   * Set the button variant to an outlined button or a ghost button.
+   * Spinner variant.
    * @returns 'border' | 'grow'
    * @default 'border'
    */
   readonly variant = input<'border' | 'grow'>('border');
   /**
-   * Default role attr for spinner
+   * Role of the spinner.
    * @returns string
    * @default 'status'
    */

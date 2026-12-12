@@ -27,7 +27,7 @@ export class ToastHeaderComponent {
   readonly ariaCloseLabel = input('Close');
 
   /**
-   * Add close button to a toast header
+   * Shows a close button.
    * @returns boolean
    */
   readonly closeButton = input(true);

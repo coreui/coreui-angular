@@ -63,21 +63,21 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
   readonly #generatedId = inject(UIDService).getUID('modal');
 
   /**
-   * Align the modal in the center or top of the screen.
+   * Alignment of the modal on the screen.
    * @returns {'top' | 'center'}
    * @default 'top'
    */
   readonly alignment = input<'top' | 'center'>('top');
 
   /**
-   * Apply a backdrop on the body while the modal is open.
+   * Backdrop on the body while the modal is open.
    * @returns boolean | 'static'
    * @default true
    */
   readonly backdrop = input<boolean | 'static'>(true);
 
   /**
-   * Appends the angular modal to a specific element. You can pass an HTML element or function that returns a single element. By default, `document.body`.
+   * Element to append the modal to with `portal`: an HTML element or a function returning one.
    * @since 5.7.20
    * @returns Element | (() => Element | null) | null
    * @default document.body
@@ -93,21 +93,21 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
   readonly focus = input(true, { transform: booleanAttribute });
 
   /**
-   * Set modal to cover the entire user viewport.
+   * Covers the entire viewport.
    * @returns {boolean | 'sm' | 'md' | 'lg' | 'xl' | 'xxl'}
    * @default undefined
    */
   readonly fullscreen = input<boolean | 'sm' | 'md' | 'lg' | 'xl' | 'xxl'>();
 
   /**
-   * Closes the modal when the escape key is pressed, unless another handler already prevented its default.
+   * Closes the modal on the escape key, unless another handler prevented its default.
    * @returns boolean
    * @default true
    */
   readonly keyboard = input(true, { transform: booleanAttribute });
 
   /**
-   * HTML id attribute, used to toggle the modal by id. Without it, the `id` property holds a generated id that is not rendered.
+   * HTML id, used to toggle the modal by id. Without it, the `id` property holds a generated id, not rendered.
    * @returns string
    */
   readonly attrId = input<string>(undefined, { alias: 'id' });
@@ -117,7 +117,7 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   /**
-   * Generates modal using a portal
+   * Renders the modal through a portal.
    * @since 5.7.20
    * @returns boolean
    * @default false
@@ -125,26 +125,26 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
   readonly portal = input(false, { transform: booleanAttribute });
 
   /**
-   * Size the component small, large, extra large, or extra extra large.
+   * Size of the component.
    * @returns {'sm' | 'lg' | 'xl' | 'xxl'}
    * @default undefined
    */
   readonly size = input<'sm' | 'lg' | 'xl' | 'xxl'>();
 
   /**
-   * Remove animation to create a modal that simply appears rather than fades in to view.
+   * Fade animation. `false`: the modal simply appears instead of fading in.
    */
   readonly transition = input(true, { transform: booleanAttribute });
 
   /**
-   * Default role for modal
+   * Role of the modal.
    * @returns string
    * @default 'dialog'
    */
   readonly role = input('dialog');
 
   /**
-   * Set aria-modal html attr for modal
+   * `aria-modal` attribute of the modal.
    * @returns boolean
    * @default false
    */
@@ -155,14 +155,14 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
   });
 
   /**
-   * Create a scrollable modal that allows scrolling the modal body.
+   * Scrollable modal body.
    * @returns boolean
    * @default false
    */
   readonly scrollable = input(false, { transform: booleanAttribute });
 
   /**
-   * Toggle the visibility of modal component.
+   * Modal visibility.
    * @returns boolean
    * @default false
    */
@@ -230,13 +230,13 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
   });
 
   /**
-   * Event triggered when a modal with `backdrop="static"` stays open after a click on the backdrop, or after the escape key with `keyboard` on.
+   * Emits when a `backdrop="static"` modal stays open after a backdrop click, or the escape key with `keyboard` on.
    * @since 5.7.42
    */
   readonly closePrevented = output<void>();
 
   /**
-   * Event triggered on visible change
+   * Emits on visible change.
    * @returns boolean
    */
   readonly visibleChange = output<boolean>();

@@ -36,7 +36,7 @@ export class BackdropService {
   scrollbarWidth = this.#scrollbarWidth;
 
   /**
-   * Returns the backdrop element of a type, shared by everyone who sets it; a fading backdrop of the type comes back.
+   * Returns the backdrop element of a type, shared by all callers. A fading backdrop of the type comes back.
    * Pair every call with `clearBackdrop()`.
    * @param type the backdrop type, rendered as the `<type>-backdrop` class
    * @param fade fade the backdrop in and out, as the latest call asks; without it the backdrop shows at once and goes once released (since 5.7.38)
@@ -60,9 +60,9 @@ export class BackdropService {
   }
 
   /**
-   * Releases one use of a backdrop; the last release fades it out and removes it once its transition ends.
-   * A backdrop set again before its fade starts (a microtask after the last release) comes back without fading.
-   * Does nothing for an element the service does not hold in use.
+   * Releases one use of a backdrop. The last release fades it out and removes it after its transition.
+   * Set again before the fade starts (a microtask after the last release), it comes back without fading.
+   * Ignores an element the service does not hold in use.
    * @param backdropElement the element `setBackdrop()` returned
    * @returns `undefined`, to clear the caller's reference
    */
@@ -130,8 +130,8 @@ export class BackdropService {
   #lockedPadding = '';
 
   /**
-   * Locks page scrolling for an owner: hides the body overflow and pads the body by the scrollbar width.
-   * The lock stays while any owner holds it; locking twice for the same owner counts once.
+   * Locks page scrolling for an owner. Hides the body overflow and pads the body by the scrollbar width.
+   * The lock stays while any owner holds it. Locking twice for one owner counts once.
    * @since 5.7.38
    * @param owner the component or object holding the lock
    */
@@ -149,9 +149,9 @@ export class BackdropService {
   }
 
   /**
-   * Releases the scroll lock of an owner; once the last owner releases it, the overflow and the padding property the lock set
-   * are removed (a page's own inline padding on that side, overwritten by the lock, is not restored).
-   * Does nothing for an owner that holds no lock.
+   * Releases the scroll lock of an owner. The last release removes the overflow and the padding property the lock set.
+   * A page's own inline padding on that side, overwritten by the lock, is not restored.
+   * Ignores an owner that holds no lock.
    * @since 5.7.38
    * @param owner the component or object that locked scrolling
    */
@@ -171,7 +171,7 @@ export class BackdropService {
   }
 
   /**
-   * Releases the lock taken by `hideScrollbar()`; locks of other owners stay.
+   * Releases the lock taken by `hideScrollbar()`. Locks of other owners stay.
    * @deprecated 5.7.38. Use `unlockScroll(owner)` instead.
    */
   resetScrollbar(): void {

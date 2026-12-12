@@ -7,7 +7,7 @@ import { classMap } from './sidebar-nav.utils';
 @Injectable()
 export abstract class SidebarNavService {
   /**
-   * Returns a sidebar-nav items config NavData
+   * Returns the sidebar nav items config.
    */
   abstract getSidebarNavItemsConfig(): INavData[];
 }

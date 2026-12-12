@@ -9,7 +9,7 @@ import { TextColors } from '../coreui.types';
 })
 export class TextColorDirective {
   /**
-   * Set text-color of element
+   * Text color of the element.
    * @returns TextColors
    */
   readonly color: InputSignal<TextColors> = input('', { alias: 'cTextColor' });

@@ -3,11 +3,12 @@ import { effect, EffectRef, ElementRef, HostAttributeToken, inject, Renderer2, S
 const TYPES_WITHOUT_ARIA_INVALID = ['button', 'color', 'hidden', 'image', 'reset', 'submit'];
 
 /**
- * Sets `aria-invalid="true"` on the host form control while `valid()` is `false`. Call it in the injection context of the directive.
- * Keeps a value already on the host unless it is empty or `"false"` in any case, and skips inputs whose type takes no
- * `aria-invalid` (button-like, `color`, `hidden`), leaving the attribute to the page there. Once the control is no longer invalid,
- * it writes back the static `aria-invalid` of the template, or removes the attribute when the template has none, so a value it
- * found while invalid, rendered on the server or bound by the page, is removed as well.
+ * Sets `aria-invalid="true"` on the host control while `valid()` is `false`. Call in the directive's injection context.
+ * Keeps a host value unless empty or `"false"` (any case). Skips input types that take no `aria-invalid`
+ * (button-like, `color`, `hidden`): the page owns it there.
+ * When no longer invalid, restores the template's static `aria-invalid`, or removes the attribute if the template
+ * has none.
+ * A value found while invalid, server-rendered or page-bound, is removed too.
  * @param valid validation state: `false` invalid, `true` or `undefined` not invalid
  * @param type input type of the host, read on every change
  * @returns the effect that keeps the attribute in sync

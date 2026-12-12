@@ -15,7 +15,7 @@ export class SidebarNavLabelComponent {
   readonly helper = inject(SidebarNavHelper);
 
   /**
-   * The nav data item rendered as a sidebar nav label.
+   * Nav data item rendered as the label.
    * @returns INavData
    * @default {}
    */

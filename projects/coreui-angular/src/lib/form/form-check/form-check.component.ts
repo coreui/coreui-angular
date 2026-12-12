@@ -9,26 +9,26 @@ import { FormCheckLabelDirective } from './form-check-label.directive';
 })
 export class FormCheckComponent {
   /**
-   * Group checkboxes or radios on the same horizontal row.
+   * Checkboxes or radios on one horizontal row.
    * @default false
    */
   readonly inline = input(false, { transform: booleanAttribute });
 
   /**
-   * Put checkboxes or radios on the opposite side.
+   * Checkboxes or radios on the opposite side.
    * @default false
    * @since 4.4.7
    */
   readonly reverse = input(false, { transform: booleanAttribute });
 
   /**
-   * Size the component large or extra large. Works only with `[switch]="true"`
+   * Size of the component. Only with `[switch]="true"`.
    * @default undefined
    */
   readonly sizing = input<'' | 'lg' | 'xl'>();
 
   /**
-   * Render a toggle switch on for checkbox.
+   * Checkbox as a toggle switch.
    * @returns boolean
    * @default false
    */

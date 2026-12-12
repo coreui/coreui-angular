@@ -9,7 +9,7 @@ import { Breakpoints } from '../coreui.types';
 })
 export class ContainerComponent {
   /**
-   * Set container 100% wide until a breakpoint.
+   * 100% wide until the breakpoint.
    * @returns Exclude<Breakpoints, 'xs'>
    * @values 'sm' | 'md' | 'lg' | 'xl' | 'xxl'
    * @default ''
@@ -17,7 +17,7 @@ export class ContainerComponent {
   readonly breakpoint = input<Exclude<Breakpoints, 'xs'>>('');
 
   /**
-   * Set container 100% wide, spanning the entire width of the viewport.
+   * 100% wide, spanning the entire viewport.
    * @returns boolean
    * @default false
    */

@@ -10,13 +10,13 @@ import { Sizes } from '../coreui.types';
 })
 export class ListGroupDirective {
   /**
-   * Remove some borders and rounded corners to render list group items edge-to-edge in a parent component (e.g., `<CCard>`).
+   * Items edge-to-edge in a parent (e.g., `<CCard>`): removes some borders and rounded corners.
    * @returns boolean
    */
   readonly flush: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
   /**
-   * Specify horizontal layout type.
+   * Horizontal layout.
    */
   readonly horizontal = input<boolean | Sizes>();
 

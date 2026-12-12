@@ -8,26 +8,26 @@ import { booleanAttribute, Component, computed, input } from '@angular/core';
 })
 export class ModalDialogComponent {
   /**
-   * Align the modal in the center or top of the screen.
+   * Alignment of the modal on the screen.
    * @default undefined
    */
   readonly alignment = input<'top' | 'center'>();
 
   /**
-   * Set modal to covers the entire user viewport.
+   * Covers the entire viewport.
    * @returns {boolean | 'sm' | 'md' | 'lg' | 'xl' | 'xxl'}
    */
   readonly fullscreen = input<boolean | 'sm' | 'md' | 'lg' | 'xl' | 'xxl'>();
 
   /**
-   * Does the modal dialog itself scroll, or does the whole dialog scroll within the window.
+   * Whether the dialog scrolls itself, or the whole dialog within the window.
    * @default false
    * @returns {boolean}
    */
   readonly scrollable = input(false, { transform: booleanAttribute });
 
   /**
-   * Size the component small, large, extra large, or extra extra large.
+   * Size of the component.
    * @default undefined
    * @returns {'sm' | 'lg' | 'xl' | 'xxl'}
    */

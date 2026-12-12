@@ -4,7 +4,7 @@ import { isReplayedEvent } from '../../shared/event.utils';
 import { SidebarService } from '../sidebar.service';
 
 /**
- * Allows the sidebar to be toggled/folded via click on host element.
+ * Toggles or folds the sidebar on a click on the host.
  */
 @Directive({
   selector: '[cSidebarToggle]',
@@ -17,12 +17,12 @@ export class SidebarToggleDirective {
   readonly #sidebarService = inject(SidebarService);
 
   /**
-   * Id of sidebar for toggle action.
+   * Id of the sidebar to toggle.
    * @returns string
    */
   readonly id = input<string>(undefined, { alias: 'cSidebarToggle' });
   /**
-   * Sidebar property name for toggle action.
+   * Sidebar property to toggle.
    *
    * @returns 'visible' | 'unfoldable'
    * @default 'visible'

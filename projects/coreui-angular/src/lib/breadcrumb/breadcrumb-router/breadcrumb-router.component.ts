@@ -15,7 +15,7 @@ export class BreadcrumbRouterComponent {
   readonly #breadcrumbRouterService = inject(BreadcrumbRouterService);
 
   /**
-   * Optional array of IBreadcrumbItem to override default BreadcrumbRouter behavior
+   * Items that override the default `BreadcrumbRouter` behavior.
    * @returns IBreadcrumbItem[]
    */
   readonly items = input<IBreadcrumbItem[]>();

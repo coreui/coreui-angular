@@ -25,8 +25,8 @@ export class IconDirective implements IIcon {
   readonly #iconSet = inject(IconSetService);
 
   /**
-   * The icon itself: either its SVG content or a `[viewBox, content]` pair. Use this or
-   * `name`, as it decides how the icon is imported.
+   * SVG content of the icon, or a `[viewBox, content]` pair.
+   * Use this or `name`: it decides how the icon is imported.
    */
   readonly content = input<string | string[] | any[] | undefined>(undefined, { alias: 'cIcon' });
 
@@ -41,17 +41,17 @@ export class IconDirective implements IIcon {
   readonly size = input<IconSize>('');
 
   /**
-   * Sets the SVG `title` tag.
+   * SVG `title` tag.
    */
   readonly title = input<string>();
 
   /**
-   * Sets the SVG `height` attribute.
+   * SVG `height` attribute.
    */
   readonly height = input<string>();
 
   /**
-   * Sets the SVG `width` attribute.
+   * SVG `width` attribute.
    */
   readonly width = input<string>();
 
@@ -61,22 +61,22 @@ export class IconDirective implements IIcon {
   readonly name = input('', { transform: transformName });
 
   /**
-   * Sets the SVG `viewBox` attribute.
+   * SVG `viewBox` attribute.
    */
   readonly viewBoxInput = input<string | undefined>(undefined, { alias: 'viewBox' });
 
   /**
-   * Sets the SVG `xmlns` attribute.
+   * SVG `xmlns` attribute.
    */
   readonly xmlns = input('http://www.w3.org/2000/svg');
 
   /**
-   * Sets the CSS `pointer-events` property of the icon.
+   * CSS `pointer-events` property of the icon.
    */
   readonly pointerEvents = input<IPointerEvents>('none', { alias: 'pointer-events' });
 
   /**
-   * Sets the ARIA role of the icon.
+   * ARIA role of the icon.
    */
   readonly role = input('img');
 

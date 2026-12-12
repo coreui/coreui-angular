@@ -8,7 +8,7 @@ import { booleanAttribute, Component, computed, input } from '@angular/core';
 })
 export class NavGroupItemsComponent {
   /**
-   * Make nav group items more compact by cutting all `padding` in half.
+   * Compact items: all `padding` cut in half.
    * @returns boolean
    * @default false
    */

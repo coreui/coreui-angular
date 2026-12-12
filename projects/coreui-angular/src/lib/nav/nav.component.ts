@@ -8,20 +8,20 @@ import { Component, computed, input } from '@angular/core';
 })
 export class NavComponent {
   /**
-   * Specify a layout type for component.
+   * Layout of the component.
    * @default undefined
    */
   readonly layout = input<'fill' | 'justified'>();
 
   /**
-   * Default role for nav.
+   * Role of the nav.
    * @returns string
    * @default 'navigation'
    */
   readonly role = input('navigation');
 
   /**
-   * Set the nav variant to tabs or pills.
+   * Nav variant.
    * @default undefined
    */
   readonly variant = input<'enclosed' | 'enclosed-pills' | 'pills' | 'tabs' | 'underline' | 'underline-border'>();

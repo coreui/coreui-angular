@@ -38,21 +38,21 @@ export class CollapseDirective implements OnDestroy {
   readonly animate = linkedSignal(this.animateInput);
 
   /**
-   * Set horizontal collapsing to transition the width instead of height.
+   * Horizontal collapse: transitions the width instead of the height.
    * @returns boolean
    * @default false
    */
   readonly horizontal = input(false, { transform: booleanAttribute });
 
   /**
-   * Toggle the visibility of a collapsible element.
+   * Visibility of the element.
    * @returns boolean
    * @default false
    */
   readonly visibleInput = input(false, { transform: booleanAttribute, alias: 'visible' });
 
   /**
-   * Event emitted on visibility change
+   * Emits on visibility change.
    * @returns boolean
    */
   readonly visibleChange = output<boolean>();
@@ -76,14 +76,14 @@ export class CollapseDirective implements OnDestroy {
   });
 
   /**
-   * Add a `navbar` prop for grouping and hiding navbar contents by a parent breakpoint.
+   * Groups and hides navbar contents by a parent breakpoint.
    * @returns boolean
    * @default false
    */
   readonly navbar = input(false, { transform: booleanAttribute });
 
   /**
-   * Event emitted on visibility change
+   * Emits the transition phase: `'opening'` or `'collapsing'` at its start, `'open'` or `'collapsed'` at its end.
    * @returns string
    */
   readonly collapseChange = output<string>();

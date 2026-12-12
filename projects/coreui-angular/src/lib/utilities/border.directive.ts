@@ -8,7 +8,7 @@ import { Border } from './border.type';
 })
 export class BorderDirective {
   /**
-   * Add or remove an element’s borders
+   * Adds or removes the element’s borders.
    * @returns Border
    */
   readonly cBorder = input<Border>(true);

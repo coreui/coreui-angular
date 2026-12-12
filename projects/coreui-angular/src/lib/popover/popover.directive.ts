@@ -26,7 +26,7 @@ export class PopoverDirective extends TooltipDirectiveBase {
   readonly animation = input(true, { alias: 'cPopoverAnimation', transform: booleanAttribute });
 
   /**
-   * Content of popover
+   * Popover content.
    * @returns string | TemplateRef<any> | undefined
    */
   readonly content = input<string | TemplateRef<any> | undefined>(undefined, { alias: 'cPopover' });
@@ -43,20 +43,20 @@ export class PopoverDirective extends TooltipDirectiveBase {
   );
 
   /**
-   * Describes the placement of your component after Popper.js has applied all the modifiers that may have flipped or altered the originally provided placement property.
+   * Placement of the popover. Popper.js modifiers may flip or alter it.
    * @returns 'top' | 'bottom' | 'left' | 'right'
    * @default 'top'
    */
   readonly placement = input<'top' | 'bottom' | 'left' | 'right'>('top', { alias: 'cPopoverPlacement' });
 
   /**
-   * Optional popper Options object, takes precedence over cPopoverPlacement prop
+   * Popper options, taking precedence over `cPopoverPlacement`.
    * @returns Partial<Options>
    */
   readonly popperOptions = input<Partial<Options>>({}, { alias: 'cPopoverOptions' });
 
   /**
-   * ElementRefDirective for positioning the popover on reference element
+   * Reference element to position the popover on.
    * @returns ElementRefDirective | undefined
    * @default undefined
    * @since 5.7.27
@@ -64,13 +64,13 @@ export class PopoverDirective extends TooltipDirectiveBase {
   readonly reference = input<ElementRefDirective | undefined>(undefined, { alias: 'cPopoverRef' });
 
   /**
-   * Sets which event handlers you’d like provided to your toggle prop. You can specify one trigger or an array of them.
+   * Events that toggle the popover.
    * @returns Triggers | Triggers[]
    */
   readonly trigger = input<Triggers | Triggers[]>('hover', { alias: 'cPopoverTrigger' });
 
   /**
-   * Toggle the visibility of popover component.
+   * Popover visibility.
    * @returns boolean
    */
   readonly visible = model(false, { alias: 'cPopoverVisible' });

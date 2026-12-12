@@ -9,13 +9,13 @@ export class ThemeDirective {
   readonly #renderer = inject(Renderer2);
 
   /**
-   * Sets the `data-coreui-theme` attribute on the host element.
+   * Sets `data-coreui-theme` on the host.
    * @returns 'dark' | 'light'
    */
   readonly colorScheme = input<'dark' | 'light'>();
 
   /**
-   * Applies the dark color scheme. On `cTheme` it takes precedence over `colorScheme`.
+   * Dark color scheme. On `cTheme`, overrides `colorScheme`.
    * @returns boolean
    * @default false
    */

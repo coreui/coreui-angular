@@ -47,7 +47,7 @@ const TEXT_INPUT_TYPE = /^(email|number|password|search|tel|text|url)$/;
 export abstract class DropdownToken {}
 
 /**
- * Focus targets for every `c-dropdown` in a component's own template; provide it in that component's `viewProviders`.
+ * Focus targets for every `c-dropdown` in a component's own template. Provide it in that component's `viewProviders`.
  */
 export abstract class DropdownFocusReturn {
   abstract focusReturnTargets(): readonly (HTMLElement | null | undefined)[];
@@ -92,8 +92,7 @@ export class DropdownToggleDirective implements AfterViewInit {
   readonly caret = input(true);
 
   /**
-   * Create split button dropdowns with virtually the same markup as single button dropdowns,
-   * but with the addition of `.dropdown-toggle-split` class for proper spacing around the dropdown caret.
+   * Split button: single button markup plus `.dropdown-toggle-split` for spacing around the caret.
    * @returns boolean
    * @default false
    */
@@ -208,44 +207,42 @@ export class DropdownComponent implements OnDestroy, OnInit {
   }
 
   /**
-   * Set alignment of dropdown menu. A `placement` set on the dropdown takes precedence for the menu position.
+   * Alignment of the menu. `placement` on the dropdown overrides it for the menu position.
    * @returns DropdownAlignment
    */
   readonly alignment = input<DropdownAlignment>();
 
   /**
-   * Configure the auto close behavior:
-   * - `true` closes the dropdown on a click inside or outside the menu,
-   * - `false` only on the toggle button or an explicit hide/toggle call and not on the `Esc` key,
-   * - `inside` only on a click inside the menu,
-   * - `outside` only on a click outside it.
+   * When the dropdown closes:
+   * - `true`: click inside or outside the menu,
+   * - `false`: only the toggle button or a hide/toggle call, not `Esc`,
+   * - `inside`: click inside the menu only,
+   * - `outside`: click outside it only.
    *
-   * A click on an `input`, `select` or `textarea` in the menu, or anywhere in a form in the menu or used as the menu,
-   * leaves it open; `cDropdownClose` closes it from there, and so does a `cDropdownItem` unless its `autoClose` is
-   * `false` or the click is on a field that takes typing or a choice inside the item.
+   * A click on an `input`, `select` or `textarea` in the menu, or in a form in or used as the menu, leaves it open.
+   * `cDropdownClose` closes it from there. So does `cDropdownItem`, unless its `autoClose` is `false`
+   * or the click is on a typing or choice field inside the item.
    * @returns boolean | 'inside' | 'outside'
    * @default true
    */
   readonly autoClose = input<boolean | 'inside' | 'outside'>(true);
 
   /**
-   * Sets a specified  direction and location of the dropdown menu. A `placement` set on the dropdown takes
-   * precedence for the menu position.
+   * Direction and location of the menu. `placement` on the dropdown overrides it for the menu position.
    * @returns 'center' | 'dropup' | 'dropup-center' | 'dropend' | 'dropstart'
    */
   readonly direction = input<'center' | 'dropup' | 'dropup-center' | 'dropend' | 'dropstart'>();
 
   /**
-   * Placement of the menu positioned by Popper, used as given. Without it the placement follows `direction` and the alignment
-   * of the menu (its own, else this one), mirrored in a right-to-left context: `bottom-start`, or
-   * `bottom-end` right to left.
+   * Popper placement of the menu, used as given. Without it, follows `direction` and the menu alignment
+   * (its own, else this one), mirrored right to left. Without those: `bottom-start`, or `bottom-end` right to left.
    * @returns Placement
    * @default undefined
    */
   readonly placement = input<Placement>();
 
   /**
-   * If you want to disable dynamic positioning set this property to `false`.
+   * Dynamic positioning. `false` disables it.
    * @returns boolean
    * @default true
    */
@@ -264,8 +261,9 @@ export class DropdownComponent implements OnDestroy, OnInit {
   });
 
   /**
-   * Optional Popper.js options object; a `placement` set here is ignored, the menu placement comes
-   * from `placement`, `direction` and `alignment`. See https://popper.js.org/docs/v2/constructors/#options
+   * Popper.js options. `placement` here is ignored: the menu placement comes from `placement`, `direction`
+   * and `alignment`.
+   * See https://popper.js.org/docs/v2/constructors/#options
    * @returns Partial<Options>
    * @default {}
    */
@@ -282,12 +280,12 @@ export class DropdownComponent implements OnDestroy, OnInit {
   }
 
   /**
-   * Set the dropdown variant to a btn-group, dropdown, input-group, and nav-item.
+   * Dropdown variant.
    */
   readonly variant = input<('btn-group' | 'dropdown' | 'input-group' | 'nav-item') | undefined>('dropdown');
 
   /**
-   * Toggle the visibility of dropdown menu component.
+   * Menu visibility.
    * @returns boolean
    * @default false
    */
@@ -319,7 +317,7 @@ export class DropdownComponent implements OnDestroy, OnInit {
   });
 
   /**
-   * Event emitted on `visible` change.
+   * Emits on `visible` change.
    * @returns boolean
    */
   readonly visibleChange = output<boolean>();

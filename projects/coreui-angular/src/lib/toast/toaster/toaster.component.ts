@@ -63,14 +63,14 @@ export class ToasterComponent {
   placements = Object.values(ToasterPlacement);
 
   /**
-   * Dynamic toasts created by `addToast` and not destroyed yet.
+   * Dynamic toasts from `addToast`, not destroyed yet.
    * Destroying a toast replaces the array, so a loop over it can destroy every toast.
    */
   toastsDynamic: ComponentRef<any>[] = [];
   #nextIndex = 0;
 
   /**
-   * Toaster placement
+   * Toaster placement.
    * @returns TToasterPlacement
    */
   readonly placementInput = input<TToasterPlacement>(ToasterPlacement.TopEnd, { alias: 'placement' });
@@ -80,7 +80,7 @@ export class ToasterComponent {
   }
 
   /**
-   * Toaster position
+   * Toaster position.
    * @returns string | 'absolute' | 'fixed' | 'static'
    */
   readonly position = input<string | 'absolute' | 'fixed' | 'static'>('absolute');

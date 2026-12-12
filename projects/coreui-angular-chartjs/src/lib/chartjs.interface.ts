@@ -6,42 +6,42 @@ export declare type BooleanInput = string | boolean | null | undefined;
 
 export interface IChartjs<TType extends ChartType = ChartType, TData = DefaultDataPoint<TType>, TLabel = unknown> {
   /**
-   * Enables custom html based tooltips instead of standard tooltips.
+   * Enables custom HTML tooltips instead of standard ones.
    * @default true
    */
   customTooltips?: boolean;
 
   /**
-   * The data object that is passed into the Chart.js chart (more info).
+   * Data object passed to the Chart.js chart.
    */
   data?: ChartConfiguration<TType, TData, TLabel>['data'];
 
   /**
-   * Height attribute applied to the rendered canvas.
+   * Height attribute of the rendered canvas.
    *
    * @default undefined
    */
   height?: number;
 
   /**
-   * Html id attribute applied to the rendered canvas.
+   * HTML id attribute of the rendered canvas.
    */
   id?: string;
 
   /**
-   * The options object that is passed into the Chart.js chart.
+   * Options object passed to the Chart.js chart.
    * {@link https://www.chartjs.org/docs/latest/general/options.html More Info}
    */
   options?: ChartConfiguration<TType, TData, TLabel>['options'];
 
   /**
-   * The plugins array that is passed into the Chart.js chart (more info)
+   * Plugins array passed to the Chart.js chart.
    * {@link https://www.chartjs.org/docs/latest/developers/plugins.html More Info}
    */
   plugins?: ChartConfiguration<TType, TData, TLabel>['plugins'];
 
   /**
-   * If true, will tear down and redraw chart on all updates.
+   * Tears down and redraws the chart on every update.
    * @default false
    */
   redraw?: boolean;
@@ -53,34 +53,34 @@ export interface IChartjs<TType extends ChartType = ChartType, TData = DefaultDa
   type: ChartConfiguration<TType, TData, TLabel>['type'];
 
   /**
-   * Width attribute applied to the rendered canvas.
+   * Width attribute of the rendered canvas.
    * @default 300
    */
   width?: number;
 
   /**
-   * Put the chart into the wrapper div element.
+   * Adds the `chart-wrapper` class to the host.
    * @default true
    */
   wrapper?: boolean;
 
   /**
-   * Proxy for Chart.js getDatasetAtEvent. Calls with dataset and triggering event.
+   * Emits on canvas click, with the clicked elements. Empty when none.
    */
   getDatasetAtEvent: EventEmitter<any>;
 
   /**
-   * Proxy for Chart.js getElementAtEvent. Calls with single element array and triggering event.
+   * Emits on canvas click, with the clicked element in an array. Empty when none.
    */
   getElementAtEvent: EventEmitter<any>;
 
   /**
-   * Proxy for Chart.js getElementsAtEvent. Calls with element array and triggering event.
+   * Emits on canvas click, with the clicked elements. Empty when none.
    */
   getElementsAtEvent: EventEmitter<any>;
 
   /**
-   * Emits the chart reference
+   * Emits the chart reference.
    */
   chartRef: EventEmitter<any>;
 }

@@ -1,6 +1,6 @@
 /**
- * The CSS transitions running on an element.
- * Ignores CSS animations, script animations and transitions of descendants.
+ * CSS transitions running on an element.
+ * Ignores CSS animations, script animations and descendants' transitions.
  * @param element the element whose own transitions to read
  * @returns the running transitions, empty when the platform has no `getAnimations` (jsdom, server)
  */
@@ -9,9 +9,9 @@ export const runningTransitions = (element: Element): Animation[] =>
 
 /**
  * Waits for the CSS transitions running on an element to finish.
- * Reads the running transitions at once, so call it right after the style change that starts them; when one of them is
- * cancelled (a later style change replaced it), reads again and waits for the transitions running then.
- * Ignores CSS animations, script animations and transitions of descendants.
+ * Reads them at once: call it right after the style change that starts them.
+ * If one is cancelled (replaced by a later style change), reads again and waits for those running then.
+ * Ignores CSS animations, script animations and descendants' transitions.
  * @param element the element whose own transitions to wait for
  * @returns a promise that never rejects; it resolves in a microtask when nothing transitions or the platform has no `getAnimations` (jsdom, server)
  */

@@ -17,45 +17,44 @@ import { TextColorDirective } from '../utilities';
 })
 export class AvatarComponent {
   /**
-   * Sets the background color context of the component to one of CoreUI’s themed colors.
+   * Themed background color of the component.
    * @returns Colors
    */
   readonly color = input<Colors>();
 
   /**
-   * Select the shape of the component.
+   * Shape of the component.
    * @returns Shapes
    */
   readonly shape = input<Shapes>();
 
   /**
-   * Size the component small, large, or extra large.
+   * Size of the component.
    * @returns Omit<Sizes, 'xxl'>
    * @default ''
    */
   readonly size = input<Omit<Sizes, 'xxl'>>('');
 
   /**
-   * The alt attribute for the img element alternate text.
+   * Alternate text of the image.
    * @returns string
    */
   readonly alt = input<string>('');
 
   /**
-   * The src attribute for the img element.
+   * Source of the image.
    * @returns string
    */
   readonly src = input<string>();
 
   /**
-   * Sets the color context of the status indicator to one of CoreUI’s themed colors.
+   * Themed color of the status indicator.
    * @returns Colors
    */
   readonly status = input<Colors>();
 
   /**
-   * Sets the text color of the component to one of CoreUI’s themed colors
-   * via TextColorDirective
+   * Themed text color of the component, via `TextColorDirective`.
    * @returns TextColors
    */
   readonly textColor = input<TextColors>();

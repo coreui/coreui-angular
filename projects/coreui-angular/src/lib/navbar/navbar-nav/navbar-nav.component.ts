@@ -7,7 +7,7 @@ import { booleanAttribute, Component, computed, input } from '@angular/core';
 })
 export class NavbarNavComponent {
   /**
-   * Enable vertical scrolling of a collapsed navbar toggleable contents.
+   * Vertical scrolling of the toggleable content in a collapsed navbar.
    * @returns boolean
    */
   readonly scroll = input(false, { transform: booleanAttribute });

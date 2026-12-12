@@ -7,7 +7,7 @@ export class TemplateIdDirective {
   readonly templateRef = inject(TemplateRef);
 
   /**
-   * Predefined template name (id) for optional slots
+   * Predefined template id of an optional slot.
    * @returns string
    */
   readonly cTemplateId = input.required<string>();

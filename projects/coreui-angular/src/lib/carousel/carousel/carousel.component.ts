@@ -77,7 +77,7 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   });
 
   /**
-   * Animates the change of the active item, slide or crossfade. When false, items change without animation.
+   * Animates the item change (slide or crossfade). `false`: no animation.
    * @returns boolean
    * @default true
    */
@@ -86,7 +86,7 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   readonly animate = linkedSignal(this.animateInput);
 
   /**
-   * Carousel direction
+   * Direction of the carousel.
    * @returns 'next' | 'prev'
    */
   readonly directionInput = input<'next' | 'prev'>('next', { alias: 'direction' });
@@ -97,7 +97,7 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   });
 
   /**
-   * The amount of time to delay between automatically cycling an item. If -1, only items with their own interval cycle.
+   * Delay between automatic item changes. `-1`: only items with their own `interval` cycle.
    * @returns number
    * @default -1
    */
@@ -106,7 +106,9 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   readonly interval = linkedSignal(this.intervalInput);
 
   /**
-   * Pauses autoplay. 'hover': pointer over the carousel. 'focusin' or 'focus': while keyboard focus is on or inside it (:focus-visible or a key press). One trigger or an array; 'click' does not pause; false never pauses. A slide change restarts autoplay.
+   * Pauses autoplay. `'hover'`: pointer over the carousel. `'focusin'` or `'focus'`: keyboard focus on or inside it
+   * (`:focus-visible` or a key press). `'click'` does not pause, `false` never pauses.
+   * A slide change restarts autoplay.
    * @returns Triggers | Triggers[] | false
    * @default ['hover', 'focusin']
    */
@@ -137,28 +139,28 @@ export class CarouselComponent implements OnInit, OnDestroy, AfterContentInit {
   });
 
   /**
-   * Support left/right swipe interactions on touchscreen devices.
+   * Supports left/right swipe on touchscreens.
    * @returns boolean
    * @default true
    */
   readonly touch = input<boolean>(true);
 
   /**
-   * Set the type of the transition.
+   * Transition type.
    * @returns 'slide' | 'crossfade'
    * @default 'slide'
    */
   readonly transition = input<'slide' | 'crossfade'>('slide');
 
   /**
-   * Set whether the carousel should cycle continuously or have hard stops.
+   * Cycles continuously instead of stopping at the ends.
    * @returns boolean
    * @default true
    */
   readonly wrap = input<boolean>(true);
 
   /**
-   * Event emitted on carousel item change
+   * Emits on item change.
    * @returns number
    */
   readonly itemChange = output<number>();

@@ -41,31 +41,31 @@ export class ChipSetComponent {
   readonly #service = inject(ChipSetService);
 
   /**
-   * Wording announced to screen readers after a chip is added; the chip text is prepended.
+   * Screen reader announcement after a chip is added. The chip text comes first.
    * @returns string
    * @default 'added'
    */
   readonly ariaAddedAnnouncement = input('added');
 
   /**
-   * Label of the remove buttons; each chip appends its text, e.g. `'Remove Angular'`.
-   * Chips in a selectable set have no remove buttons for assistive technology: removal runs from the chip itself.
+   * Label of the remove buttons. Each chip appends its text, e.g. `'Remove Angular'`.
+   * In a selectable set, assistive technology gets no remove buttons. Removal runs from the chip itself.
    * @returns string
    * @default 'Remove'
    */
   readonly ariaRemoveLabel = input('Remove');
 
   /**
-   * Wording announced to screen readers after a chip is removed; the chip text is prepended.
+   * Screen reader announcement after a chip is removed. The chip text comes first.
    * @returns string
    * @default 'removed'
    */
   readonly ariaRemovedAnnouncement = input('removed');
 
   /**
-   * Chips rendered from data, as values or `ChipItem` objects. The set never changes the list itself:
-   * it emits `chipsChange` without the removed chip, so `[(chips)]` removes it and `[chips]` with `(remove)` lets
-   * the parent decide.
+   * Chips from data: values or `ChipItem` objects. The set never changes the list.
+   * It emits `chipsChange` without the removed chip. `[(chips)]` removes it.
+   * `[chips]` with `(remove)` lets the parent decide.
    * @returns (string | ChipItem)[] | undefined
    * @default undefined
    */
@@ -79,7 +79,7 @@ export class ChipSetComponent {
   readonly disabled = input(false, { transform: booleanAttribute });
 
   /**
-   * Makes the chips filter chips: selectable, with a check icon while selected.
+   * Filter chips: selectable, with a check icon while selected.
    * @returns boolean
    * @default false
    */
@@ -100,7 +100,7 @@ export class ChipSetComponent {
   readonly removeIcon = input<TemplateRef<unknown>>();
 
   /**
-   * Overrides the role of the set: `listbox` when selectable, otherwise `group`.
+   * Overrides the default role (`listbox` when selectable, else `group`).
    * A selectable set needs an accessible name, e.g. `aria-label` or `aria-labelledby`.
    * @returns string | undefined
    * @default undefined
@@ -115,42 +115,42 @@ export class ChipSetComponent {
   readonly selectable = input(false, { transform: booleanAttribute });
 
   /**
-   * Values of the selected chips, two-way bindable with `[(selected)]`. A one-way `[selected]` applies every new value
-   * from the parent, but the parent does not learn about selection changes made by the user.
+   * Values of the selected chips. Two-way with `[(selected)]`.
+   * One-way `[selected]` applies each parent value, but the parent does not learn of user changes.
    * @returns string[]
    * @default []
    */
   readonly selected = model<string[]>([]);
 
   /**
-   * Replaces the default check icon of the selected filter chips.
+   * Replaces the default check icon of selected filter chips.
    * @returns TemplateRef<unknown> | undefined
    * @default undefined
    */
   readonly selectedIcon = input<TemplateRef<unknown>>();
 
   /**
-   * Sets how many chips can be selected at once.
+   * How many chips can be selected at once.
    * @returns 'single' | 'multiple'
    * @default 'multiple'
    */
   readonly selectionMode = input<'single' | 'multiple'>('multiple');
 
   /**
-   * Tab index of the set host. Without it the set takes `-1` only while it holds focus after its last chip is removed.
+   * Tab index of the host. Without it: `-1` only while the set holds focus after its last chip is removed.
    * @returns number | undefined
    * @default undefined
    */
   readonly tabindex = input<number | undefined, unknown>(undefined, { transform: optionalNumberAttribute });
 
   /**
-   * Emits the chip list without the chip whose removal was requested, for `[(chips)]`.
+   * Emits the chip list without the chip requested for removal. For `[(chips)]`.
    * @returns (string | ChipItem)[]
    */
   readonly chipsChange = output<(string | ChipItem)[]>();
 
   /**
-   * Emits the value of the chip whose removal was requested.
+   * Emits the value of the chip requested for removal.
    * @returns string
    */
   readonly remove = output<string>();

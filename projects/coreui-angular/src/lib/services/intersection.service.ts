@@ -58,9 +58,10 @@ export class IntersectionService implements OnDestroy {
   }
 
   /**
-   * Reports whether the element intersects the root: the observer's first report after subscribing, then each
-   * threshold crossing or change of `isIntersecting`, so the same value can repeat. Every subscription has its own observer, disconnected only
-   * on unsubscribe (`unobserve` does not reach it); on the server it reports `true` once.
+   * Reports whether the element intersects the root: the observer's first report after subscribing,
+   * then each threshold crossing or `isIntersecting` change, so a value can repeat.
+   * Each subscription has its own observer, disconnected only on unsubscribe. `unobserve` does not reach it.
+   * On the server: `true` once.
    * @param hostElement element to observe
    * @param observerOptions `root`, `rootMargin` and `threshold`, merged over the defaults
    * @returns `isIntersecting` of each entry, in the order the observer delivers them

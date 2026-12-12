@@ -7,7 +7,7 @@ import { Component, computed, input } from '@angular/core';
 })
 export class InputGroupComponent {
   /**
-   * Size the component small or large.
+   * Size of the component.
    */
   readonly sizing = input<'' | 'sm' | 'lg'>();
 

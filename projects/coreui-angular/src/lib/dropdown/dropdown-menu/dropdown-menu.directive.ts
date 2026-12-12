@@ -46,13 +46,13 @@ export class DropdownMenuDirective implements OnInit, AfterContentInit {
   #focusKeyManager!: FocusKeyManager<DropdownItemDirective>;
 
   /**
-   * Set alignment of dropdown menu.
+   * Alignment of the menu.
    * @returns DropdownAlignment
    */
   readonly alignment = input<DropdownAlignment>();
 
   /**
-   * Toggle the visibility of dropdown menu component.
+   * Menu visibility.
    * @returns boolean
    */
   readonly visibleInput = input(false, { transform: booleanAttribute, alias: 'visible' });

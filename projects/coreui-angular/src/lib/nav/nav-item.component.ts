@@ -12,27 +12,27 @@ import { NavLinkDirective } from './nav-link.directive';
 })
 export class NavItemComponent {
   /**
-   * Toggle the active state for the nav link rendered for `href`.
+   * Active state of the nav link rendered for `href`.
    * @returns boolean | undefined
    * @default undefined
    */
   readonly active = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
   /**
-   * Set disabled attr for the nav link rendered for `href`.
+   * Disables the nav link rendered for `href`.
    * @returns boolean
    * @default false
    */
   readonly disabled = input(false, { transform: booleanAttribute });
 
   /**
-   * The href attribute of the nav link. Set it to render the nav link, otherwise the item projects its content as is.
+   * Nav link href. When set, renders the nav link. Else the item projects its content as is.
    * @returns string
    */
   readonly href = input<string>();
 
   /**
-   * The tabindex attribute of the nav link rendered for `href`.
+   * Tab index of the nav link rendered for `href`.
    * @returns number | undefined
    */
   readonly tabindex = input(undefined, { transform: numberAttribute });

@@ -15,7 +15,7 @@ export class SidebarNavTitleComponent {
   readonly #renderer = inject(Renderer2);
 
   /**
-   * The nav data item rendered as a sidebar nav title.
+   * Nav data item rendered as the title.
    * @returns INavData
    */
   readonly item = input<INavData>();

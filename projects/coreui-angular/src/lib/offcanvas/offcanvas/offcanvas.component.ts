@@ -63,14 +63,14 @@ export class OffcanvasComponent implements OnInit, OnDestroy {
   readonly #destroyRef = inject(DestroyRef);
 
   /**
-   * Apply a backdrop on the body while offcanvas is open.
+   * Backdrop on the body while the offcanvas is open.
    * @returns boolean | 'static'
    * @default true
    */
   readonly backdrop = input<boolean | 'static'>(true);
 
   /**
-   * Appends the offcanvas to a specific element. You can pass an HTML element or function that returns a single element. By default, `document.body`.
+   * Element to append the offcanvas to with `portal`: an HTML element or a function returning one.
    * @since 5.7.21
    * @returns Element | (() => Element | null) | null
    * @default document.body
@@ -78,21 +78,21 @@ export class OffcanvasComponent implements OnInit, OnDestroy {
   readonly container = input<Element | (() => Element | null) | null>(this.#document.body);
 
   /**
-   * Closes the offcanvas when the escape key is pressed, unless another handler already prevented its default.
+   * Closes the offcanvas on the escape key, unless another handler prevented its default.
    * @returns boolean
    * @default true
    */
   readonly keyboard = input(true, { transform: booleanAttribute });
 
   /**
-   * Offcanvas placement
+   * Offcanvas placement.
    * @returns string | 'start' | 'end' | 'top' | 'bottom'
    * @default 'start'
    */
   readonly placement = input<string | 'start' | 'end' | 'top' | 'bottom'>('start');
 
   /**
-   * Generates offcanvas using a portal
+   * Renders the offcanvas through a portal.
    * @since 5.7.21
    * @returns boolean
    * @default false
@@ -100,7 +100,7 @@ export class OffcanvasComponent implements OnInit, OnDestroy {
   readonly portal = input(false, { transform: booleanAttribute });
 
   /**
-   * Responsive offcanvas property hides content outside the viewport from a specified breakpoint and down.
+   * Hides content outside the viewport from the given breakpoint down.
    * @returns (boolean | 'sm' | 'md' | 'lg' | 'xl' | 'xxl') | undefined
    * @default true
    * @since 4.3.10
@@ -108,20 +108,20 @@ export class OffcanvasComponent implements OnInit, OnDestroy {
   readonly responsive = input<(boolean | 'sm' | 'md' | 'lg' | 'xl' | 'xxl') | undefined>(true);
 
   /**
-   * Html id attribute, required for programmatic visibility change.
+   * HTML id. `OffcanvasService` actions can target the offcanvas by it.
    * @returns string
    */
   readonly id = input(`offcanvas-${this.placement()}-${nextId++}`);
 
   /**
-   * Role attribute rendered while the offcanvas is open
+   * Role, rendered while the offcanvas is open.
    * @returns string
    * @default 'dialog'
    */
   readonly role = input<string>('dialog');
 
   /**
-   * aria-modal attribute rendered while the offcanvas is open
+   * `aria-modal`, rendered while the offcanvas is open.
    * @returns boolean
    * @default true
    */
@@ -139,14 +139,14 @@ export class OffcanvasComponent implements OnInit, OnDestroy {
   readonly #inPlace = signal(false);
 
   /**
-   * Allow body scrolling while the offcanvas is open. Changes apply while it is open.
+   * Body scrolling while the offcanvas is open. Changes apply while open.
    * @returns boolean
    * @default false
    */
   readonly scroll = input(false, { transform: booleanAttribute });
 
   /**
-   * Toggle the visibility of offcanvas component.
+   * Offcanvas visibility.
    * @returns boolean
    * @default false
    */
@@ -229,7 +229,7 @@ export class OffcanvasComponent implements OnInit, OnDestroy {
   });
 
   /**
-   * Event triggered on visible change.
+   * Emits on visible change.
    * @returns boolean
    */
   readonly visibleChange = output<boolean>();

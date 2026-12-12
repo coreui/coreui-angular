@@ -6,7 +6,7 @@ import { Directive, input } from '@angular/core';
 })
 export class NavbarBrandDirective {
   /**
-   * Default role for navbar-brand.
+   * Role of the brand.
    * @returns string
    * @default 'button'
    */

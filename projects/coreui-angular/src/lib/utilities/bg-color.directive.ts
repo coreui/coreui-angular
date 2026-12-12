@@ -8,12 +8,12 @@ import { BackgroundColors } from '../coreui.types';
 })
 export class BgColorDirective {
   /**
-   * Set the background of an element to any contextual class
+   * Background color: any contextual class.
    */
   readonly cBgColor = input<BackgroundColors>('');
 
   /**
-   * Add linear gradient as background image to the backgrounds.
+   * Linear gradient as background image.
    * @returns boolean
    */
   readonly gradient = input<boolean>();

@@ -30,13 +30,13 @@ export class TabContentRefDirective implements OnChanges, OnDestroy {
   #tabServiceSubscription!: Subscription;
 
   /**
-   * Template Ref
-   * @returns TemplateRef
+   * `c-tab-content` the tab controls.
+   * @returns TabContentComponent
    */
   @Input('cTabContent') tabContentRef!: any;
 
   /**
-   * Set active state of tab content
+   * Active state of the tab content.
    * @returns boolean
    * @default false
    */
@@ -56,7 +56,7 @@ export class TabContentRefDirective implements OnChanges, OnDestroy {
   #active = false;
 
   /**
-   * Set disabled state of tab content
+   * Disables the tab content.
    * @returns boolean
    */
   @Input({ transform: booleanAttribute })
@@ -71,7 +71,7 @@ export class TabContentRefDirective implements OnChanges, OnDestroy {
   #disabled = false;
 
   /**
-   * c-tab-pane index respectively
+   * Index of the matching `c-tab-pane`.
    * @returns number
    */
   @Input({ transform: numberAttribute }) tabPaneIdx = -1;

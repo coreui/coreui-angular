@@ -23,7 +23,7 @@ export class CarouselControlComponent {
   #spacePressed = false;
 
   /**
-   * Carousel control caption
+   * Caption of the control.
    * @returns string | undefined
    */
   readonly captionInput = input<string | undefined>(undefined, { alias: 'caption' });
@@ -36,13 +36,13 @@ export class CarouselControlComponent {
   });
 
   /**
-   * Carousel control direction.
+   * Direction of the control.
    * @returns 'prev' | 'next'
    */
   readonly direction = input<'prev' | 'next'>('next');
 
   /**
-   * Carousel control role.
+   * Role of the control.
    * @returns string
    */
   readonly role = input('button');

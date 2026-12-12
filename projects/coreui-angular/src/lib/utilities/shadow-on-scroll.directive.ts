@@ -10,7 +10,7 @@ export class ShadowOnScrollDirective {
   readonly #elementRef: ElementRef<HTMLElement> = inject(ElementRef);
 
   /**
-   * Shadow size applied to the host element once the document has been scrolled; `false`/`'none'` disables it.
+   * Shadow size on the host once the document is scrolled. `false` or `'none'` disables it.
    * @returns 'sm' | 'lg' | 'none' | boolean
    * @default true
    */

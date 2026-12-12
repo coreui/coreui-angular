@@ -13,7 +13,7 @@ import { GutterBreakpoints, Gutters, IGutter, IGutterObject } from './gutter.typ
 })
 export class GutterDirective implements IGutter {
   /**
-   * Define padding between columns to space and align content responsively in the Bootstrap grid system.
+   * Padding between grid columns, to space and align content responsively.
    */
   readonly gutter = input<IGutterObject | GutterBreakpoints | Gutters>({});
 

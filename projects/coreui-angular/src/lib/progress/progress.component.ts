@@ -52,7 +52,7 @@ export class ProgressComponent {
   readonly contentProgressBars = contentChildren(ProgressBarComponent);
 
   /**
-   * Sets the height of the component. If you set that value the inner `<c-progress-bar>` will automatically resize accordingly.
+   * Height of the component. The inner `<c-progress-bar>` resizes with it.
    * @returns number
    */
   readonly height = input(0, { transform: numberAttribute });
@@ -64,7 +64,7 @@ export class ProgressComponent {
   readonly thin = input(false, { transform: booleanAttribute });
 
   /**
-   * Change the default color to white.
+   * White instead of the default color.
    * @returns boolean
    */
   readonly white = input(false, { transform: booleanAttribute });

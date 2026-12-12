@@ -6,12 +6,12 @@ import { computed, Directive, input } from '@angular/core';
 })
 export class FormLabelDirective {
   /**
-   * For horizontal forms set labels to 'col' and make them vertically centered with their associated form controls.
+   * 'col' for horizontal forms: centers the label vertically with its form control.
    * @default ''
    */
   readonly col = input<'col' | ''>('', { alias: 'cLabel' });
   /**
-   * Size the label small or large.
+   * Size of the label.
    * @returns '' | 'sm' | 'lg'
    * @default undefined
    */

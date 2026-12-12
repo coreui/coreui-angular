@@ -17,7 +17,7 @@ export interface PackageJson {
   version: string;
 }
 
-/** Finds the specified package in the dependencies or devDependencies of the package.json in the given tree. */
+/** Finds the package in the dependencies or devDependencies of package.json in the tree. */
 export function getProjectDependency(tree: Tree, name: string): NodeDependency | null {
   if (!tree.exists('package.json')) {
     return null;
@@ -36,8 +36,8 @@ export function getProjectDependency(tree: Tree, name: string): NodeDependency |
 }
 
 /**
- * Writes the dependency to the section that already lists it, or to its own section when none does.
- * A listed dependency without `overwrite` stays as it is.
+ * Writes the dependency to the section that lists it, else to its own section.
+ * A listed dependency without `overwrite` stays as is.
  * @returns whether the dependency was written
  */
 export function addProjectDependency(tree: Tree, dependency: NodeDependency): boolean {

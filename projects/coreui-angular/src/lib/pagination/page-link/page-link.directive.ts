@@ -6,7 +6,7 @@ import { booleanAttribute, computed, Directive, input } from '@angular/core';
 })
 export class PageLinkDirective {
   /**
-   * Toggle the disabled state for the component.
+   * Disables the component.
    * @returns boolean
    */
   readonly disabled = input(false, { transform: booleanAttribute });

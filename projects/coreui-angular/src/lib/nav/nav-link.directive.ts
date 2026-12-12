@@ -41,28 +41,28 @@ export class NavLinkDirective implements OnDestroy {
   }
 
   /**
-   * Sets .nav-link class to the host
+   * `.nav-link` class on the host.
    * @returns boolean
    * @default true
    */
   readonly cNavLink = input(true, { transform: booleanAttribute });
 
   /**
-   * Toggle the active state for the component
+   * Active state of the component.
    * @returns boolean
    * @default undefined
    */
   readonly active = input<boolean>();
 
   /**
-   * Set disabled attr for the host element
+   * Disables the link. Form elements get `disabled`, others `aria-disabled` and `tabindex="-1"`.
    * @returns boolean
    * @default false
    */
   readonly disabled = input(false, { transform: booleanAttribute });
 
   /**
-   * The tabindex attribute specifies the tab order of an element (when the "tab" button is used for navigating).
+   * Tab order of the element.
    * @returns number | undefined
    */
   readonly tabindex = input(undefined, { transform: numberAttribute });

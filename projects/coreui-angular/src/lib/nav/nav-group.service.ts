@@ -14,7 +14,7 @@ export class NavGroupService {
 
   /**
    * Opens the level owner within its own parent and cascades up to the root.
-   * Replaced by the owning `c-nav-group`; stays a no-op for the root level.
+   * Replaced by the owning `c-nav-group`. No-op for the root level.
    */
   openBranch: () => void = () => undefined;
 

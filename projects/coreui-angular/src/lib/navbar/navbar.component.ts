@@ -33,23 +33,23 @@ export class NavbarComponent {
   readonly #hostElement = inject(ElementRef);
 
   /**
-   * Sets the color context of the component to one of CoreUI’s themed colors.
+   * Themed color of the component.
    * @returns Colors
    */
   readonly color = input<Colors>();
 
   /**
-   * Defines optional container wrapping children elements.
+   * Optional container wrapping the children.
    */
   readonly container = input<boolean | 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'fluid'>();
 
   /**
-   * Defines the responsive breakpoint to determine when content collapses.
+   * Responsive breakpoint that decides when the content collapses.
    */
   readonly expand = input<boolean | 'sm' | 'md' | 'lg' | 'xl' | 'xxl'>();
 
   /**
-   * Place component in non-static positions.
+   * Non-static position of the component.
    */
   readonly placement = input<'fixed-top' | 'fixed-bottom' | 'sticky-top'>();
 

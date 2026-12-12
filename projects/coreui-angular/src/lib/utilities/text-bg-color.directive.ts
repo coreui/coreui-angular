@@ -9,7 +9,7 @@ import { Colors } from '../coreui.types';
 })
 export class TextBgColorDirective {
   /**
-   * Set text-bg-color of element
+   * Text-bg color of the element.
    * @returns Colors
    */
   readonly textBgColor: InputSignal<Colors> = input('', { alias: 'cTextBgColor' });

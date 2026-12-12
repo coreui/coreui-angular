@@ -35,10 +35,11 @@ export class IconComponent implements IIcon {
   readonly content = input<string | string[] | any[]>();
 
   /**
-   * HTML attributes of the svg. They win over its defaults: `aria-hidden="true"`, `pointer-events="none"`,
-   * `role="img"`, the `width` and `height` inputs and, without `use`, the `viewBox`. A key left out of a new map, or set
-   * to `undefined`, brings the default back; `null` or `'false'` exposes the icon. A class that `c-icon` sets itself
-   * (`icon`, `icon-<size>`, the host's classes) and the map repeats is taken off when the map drops it.
+   * HTML attributes of the svg. They override its defaults: `aria-hidden="true"`, `pointer-events="none"`,
+   * `role="img"`, the `width` and `height` inputs and, without `use`, the `viewBox`.
+   * A key missing from a new map, or set to `undefined`, restores the default. `null` or `'false'` exposes the icon.
+   * A class `c-icon` sets itself (`icon`, `icon-<size>`, the host's classes) that the map repeats
+   * is removed when the map drops it.
    * @returns Record<string, any>
    */
   readonly attributes = input<Record<string, any>>({ role: 'img' });
