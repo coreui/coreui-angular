@@ -1526,7 +1526,13 @@ describe('CarouselComponent with items', () => {
 
   it('should show the item of the same index when all items are replaced', async () => {
     const { lateFixture, active, current, visible, setSlides } = await renderRunning(1);
-    await setSlides(['D', 'E', 'F']);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      await setSlides(['D', 'E', 'F']);
+      expect(warn.mock.calls).toEqual([[expect.stringContaining('NG0956')]]);
+    } finally {
+      warn.mockRestore();
+    }
     expect(active()).toEqual([false, true, false]);
     await vi.waitFor(() => expect(visible()).toEqual([false, true, false]));
     expect(current()).toEqual([null, 'true', null]);
