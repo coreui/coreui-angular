@@ -2,6 +2,65 @@
 
 ---
 
+#### `5.7.47` for Angular 22.3.3
+
+- fix(Breadcrumb, Carousel, Dropdown, SidebarNav, Tabs, Toast): drop root services from module providers (#390)
+- fix(Carousel): end swipe on touchcancel and multi-touch, follow touch (#375)
+- fix(Carousel): observe the viewport with observe(), deprecate the old IntersectionService API (#376)
+- fix(Carousel): apply pause and animate changes after the first render (#378)
+- fix(Carousel): start the autoplay timer from one place (#380)
+- fix(Carousel): set aria-live from the autoplay setting (#384)
+- fix(Carousel): finish the item change when the items have no transition (#385)
+- fix(Carousel): put the controls in the tab order, activate them with Enter and Space (#386)
+- fix(Carousel): finish the item change when its transition is cancelled, ignore transitions of the item content (#387)
+- fix(Carousel): name the default indicators by slide number (#388)
+- fix(Carousel): pause autoplay while the keyboard focus is inside by default (#391)
+- fix(Carousel): arrow keys and Enter on the carousel controls, once per press (#394)
+- fix(Carousel): go to the item of an activeIndex changed after the start (#396)
+- fix(Carousel): show an item for late or changed items and a bad start index (#398)
+- fix(HeaderToggler): keep the aria-label of the page (#379)
+- refactor(Modal): deprecate ariaModal (#395)
+- fix(NavbarToggler, Breadcrumb): keep the aria-label of the page (#381)
+- refactor(Sidebar): end the `dropdownMode` none item with a period, remove commented-out code (#368)
+- fix(Sidebar): root services no longer keep a destroyed sidebar (#369)
+- fix(Sidebar): one SidebarService for SidebarModule and the backdrop (#374)
+- fix(Sidebar): one source per state fact, backdrop from BackdropService (#377)
+- fix(Sidebar): emit visibleChange only for the sidebar's own changes (#389)
+- fix(Sidebar): render a bound id on the host (#393)
+- fix(Sidebar): move focus into the drawer, keep Tab inside and close it on Escape (#397)
+- fix(SidebarNav): no navigation landmark on the item list of a group (#373)
+- docs(SidebarNav): complete the close dropdownMode description (#382)
+- refactor(SidebarNav): remove the unused show input of c-sidebar-nav-group (#383)
+- fix(SidebarNavGroup): expose the expanded state on the toggle (#370)
+- fix(SidebarNavGroup): move focus to the toggle when a navigation closes the group (#372)
+- fix(SidebarToggler): name the toggler "Toggle sidebar" by default (#371)
+- fix(Toast, Toaster): end the leave after its transitions, destroy a closed dynamic toast after render (#367)
+- fix(Toaster): drop destroyed dynamic toasts from toastsDynamic (#365)
+- fix(Toaster): emit visibleChange once when a dynamic toast closes (#366)
+- docs: shorten JSDoc descriptions (#392)
+- chore(dependencies): update to Angular 22.3.3 (#399, #400)
+  - `@angular-devkit/schematics` to version 22.3.1
+  - `@angular/aria` to version 22.3.3
+  - `@angular/build` to version 22.3.1
+  - `@angular/cdk` to version 22.3.3
+  - `@angular/cli` to version 22.3.1
+  - `@angular/common` to version 22.3.3
+  - `@angular/compiler` to version 22.3.3
+  - `@angular/compiler-cli` to version 22.3.3
+  - `@angular/core` to version 22.3.3
+  - `@angular/forms` to version 22.3.3
+  - `@angular/language-service` to version 22.3.3
+  - `@angular/localize` to version 22.3.3
+  - `@angular/platform-browser` to version 22.3.3
+  - `@angular/router` to version 22.3.3
+  - `@types/node` to version 26.6.12
+  - `eslint` to version 10.17.0
+  - `jsdom` to version 31.3.0
+  - `prettier` to version 3.10.3
+  - `typescript-eslint` to version 8.75.0
+
+---
+
 #### `5.7.46` for Angular 22.3.2
 
 - fix(Dropdown): menu leaves keys whose default a widget inside it prevented (#364)
