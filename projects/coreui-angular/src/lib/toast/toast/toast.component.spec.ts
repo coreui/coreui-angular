@@ -73,6 +73,26 @@ describe('ToastComponent', () => {
     expect(fixture.nativeElement.classList.contains('show')).toBe(false);
   });
 
+  it('should drop its transition under prefers-reduced-motion', () => {
+    const transitions = [...document.styleSheets]
+      .flatMap((sheet) => [...sheet.cssRules])
+      .flatMap((rule) =>
+        rule instanceof CSSMediaRule && rule.conditionText === '(prefers-reduced-motion: reduce)'
+          ? [...rule.cssRules]
+          : [rule]
+      )
+      .filter(
+        (rule): rule is CSSStyleRule =>
+          rule instanceof CSSStyleRule && rule.selectorText === '.toast.toast' && rule.style.transition !== ''
+      )
+      .map((rule) => [rule.style.transition, rule.style.getPropertyPriority('transition')]);
+
+    expect(transitions).toEqual([
+      [expect.stringContaining('opacity 300ms'), ''],
+      ['none', '']
+    ]);
+  });
+
   it('should complete the leave once the transition started by removing show finishes', async () => {
     component['handleEnter']({} as AnimationCallbackEvent);
     await flush();
