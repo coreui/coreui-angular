@@ -48,4 +48,27 @@ describe('ProgressComponent', () => {
     expect(progress?.nativeNode.getAttribute('aria-valuemin')).toBe('0');
     expect(progress?.nativeNode.getAttribute('aria-valuemax')).toBe('100');
   });
+
+  it('should drop the stacked transition under prefers-reduced-motion', () => {
+    const transitions = [...document.styleSheets]
+      .flatMap((sheet) => [...sheet.cssRules])
+      .flatMap((rule) =>
+        rule instanceof CSSMediaRule && rule.conditionText === '(prefers-reduced-motion: reduce)'
+          ? [...rule.cssRules]
+          : [rule]
+      )
+      .filter(
+        (rule): rule is CSSStyleRule =>
+          rule instanceof CSSStyleRule &&
+          rule.selectorText.includes('.progress-stacked') &&
+          rule.style.transition !== ''
+      )
+      .map((rule) => [rule.selectorText, rule.style.transition, rule.style.getPropertyPriority('transition')]);
+    const selector = transitions[0]?.[0];
+
+    expect(transitions).toEqual([
+      [selector, 'var(--cui-progress-bar-transition)', ''],
+      [selector, 'none', '']
+    ]);
+  });
 });

@@ -9,6 +9,10 @@
   margin 300ms ease-out,
   border 300ms ease-out;
 
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
   @starting-style {
     margin: 0;
   }
