@@ -9,6 +9,7 @@ import { map } from 'rxjs/operators';
 import type { MockInstance } from 'vitest';
 
 import { BackdropService } from '../../backdrop/backdrop.service';
+import { ModalComponent } from '../../modal/modal/modal.component';
 import { OffcanvasComponent } from './offcanvas.component';
 import { OffcanvasService } from '../offcanvas.service';
 
@@ -676,6 +677,250 @@ describe('OffcanvasComponent', () => {
       const focus = vi.spyOn(trigger, 'focus');
       await toggle(false);
       expect(focus).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('page inert', () => {
+    let page: HTMLButtonElement;
+    let sibling: HTMLButtonElement;
+
+    const covered = (target: Element) => {
+      for (let node: Element | null = target; node; node = node.parentElement) {
+        if ((node as HTMLElement).inert === true) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const modality = () => ({
+      pageInert: [page, sibling].map(covered),
+      ariaModal: element.getAttribute('aria-modal'),
+      anchors: Array.from(element.querySelectorAll('.cdk-focus-trap-anchor'), (anchor) =>
+        anchor.getAttribute('tabindex')
+      )
+    });
+
+    const modal = { pageInert: [true, true], ariaModal: 'true', anchors: ['0', '0'] };
+    const nonModal = { pageInert: [false, false], ariaModal: null, anchors: [null, null] };
+
+    const layOut = (position: string) => {
+      element.style.position = position;
+      componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+    };
+
+    const createOpen = (position: string) => {
+      const other = fixture.componentInstance.outlet().createComponent(OffcanvasComponent);
+      onTestFinished(() => other.destroy());
+      other.location.nativeElement.style.position = position;
+      other.setInput('visible', true);
+      fixture.detectChanges();
+    };
+
+    const openFrom = async (target: HTMLElement) => {
+      target.focus();
+      componentRef.setInput('visible', true);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+    };
+
+    const recordFocus = (target: HTMLElement) => {
+      const focus = target.focus.bind(target);
+      const coveredAtFocus: boolean[] = [];
+      vi.spyOn(target, 'focus').mockImplementation((options) => {
+        coveredAtFocus.push(covered(target));
+        focus(options);
+      });
+      return coveredAtFocus;
+    };
+
+    beforeEach(() => {
+      page = document.createElement('button');
+      sibling = document.createElement('button');
+      document.body.append(page);
+      element.after(sibling);
+    });
+
+    afterEach(() => {
+      page.remove();
+      sibling.remove();
+    });
+
+    it.each([true, 'static'] as const)(
+      'should make the page inert while open as a panel with backdrop %s',
+      async (backdrop) => {
+        componentRef.setInput('backdrop', backdrop);
+        componentRef.setInput('visible', true);
+        fixture.detectChanges();
+        expect(modality()).toEqual(modal);
+
+        componentRef.setInput('visible', false);
+        fixture.detectChanges();
+        expect(covered(page)).toBe(false);
+      }
+    );
+
+    it('should leave the page live while open in place', async () => {
+      layOut('static');
+      componentRef.setInput('visible', true);
+      fixture.detectChanges();
+      expect(modality()).toEqual(nonModal);
+    });
+
+    it.each([false, true])(
+      'should leave the page live without a backdrop and close on escape from the page (scroll: %s)',
+      async (scroll) => {
+        componentRef.setInput('backdrop', false);
+        componentRef.setInput('scroll', scroll);
+        componentRef.setInput('visible', true);
+        fixture.detectChanges();
+        expect(modality()).toEqual(nonModal);
+        expect(document.body.style.overflow).toBe(scroll ? '' : 'hidden');
+
+        page.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        fixture.detectChanges();
+        expect(component.visible()).toBe(false);
+      }
+    );
+
+    it('should keep aria-modal on a panel with a backdrop when ariaModal is false', async () => {
+      componentRef.setInput('ariaModal', false);
+      componentRef.setInput('visible', true);
+      fixture.detectChanges();
+      expect(modality()).toEqual(modal);
+    });
+
+    it('should switch the page, aria-modal and the focus trap together when the backdrop changes while open', async () => {
+      componentRef.setInput('visible', true);
+      fixture.detectChanges();
+      expect(modality()).toEqual(modal);
+
+      componentRef.setInput('backdrop', false);
+      fixture.detectChanges();
+      expect(modality()).toEqual(nonModal);
+
+      componentRef.setInput('backdrop', true);
+      fixture.detectChanges();
+      expect(modality()).toEqual(modal);
+    });
+
+    it('should give the page back and take it again when the open panel is laid out in place and back', async () => {
+      componentRef.setInput('visible', true);
+      fixture.detectChanges();
+      expect(modality()).toEqual(modal);
+
+      layOut('static');
+      expect(modality()).toEqual(nonModal);
+
+      layOut('fixed');
+      expect(modality()).toEqual(modal);
+    });
+
+    it('should make the page inert from the first change detection when created open as a panel', async () => {
+      createOpen('fixed');
+      expect(covered(page)).toBe(true);
+    });
+
+    it('should leave the page live after the first change detection when created open in place', async () => {
+      createOpen('static');
+      expect(covered(page)).toBe(false);
+    });
+
+    it('should give the page back before visibleChange emits false', async () => {
+      componentRef.setInput('visible', true);
+      fixture.detectChanges();
+      expect(covered(page)).toBe(true);
+      const coveredAtEmit: boolean[] = [];
+      component.visibleChange.subscribe(() => coveredAtEmit.push(covered(page)));
+
+      componentRef.setInput('visible', false);
+      fixture.detectChanges();
+      expect(coveredAtEmit).toEqual([false]);
+    });
+
+    it.each([
+      ['the escape key', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+      ['a backdrop click', () => TestBed.inject(BackdropService).activeBackdrop.dispatchEvent(new MouseEvent('click'))],
+      ['visible false', () => componentRef.setInput('visible', false)]
+    ])('should give the page back before it returns focus on %s', async (_, close) => {
+      await openFrom(page);
+      expect(covered(page)).toBe(true);
+      const coveredAtFocus = recordFocus(page);
+
+      close();
+      fixture.detectChanges();
+      expect(coveredAtFocus).toEqual([false]);
+      expect(document.activeElement).toBe(page);
+    });
+
+    it('should give the page back before it returns focus when destroyed while open', async () => {
+      await openFrom(page);
+      expect(covered(page)).toBe(true);
+      const coveredAtFocus = recordFocus(page);
+
+      fixture.destroy();
+      expect(coveredAtFocus).toEqual([false]);
+      expect(covered(page)).toBe(false);
+    });
+
+    it('should keep an open offcanvas without a backdrop live under a modal offcanvas, not under a modal', async () => {
+      const inside = document.createElement('button');
+      const outlet = fixture.componentInstance.outlet();
+      const other = outlet.createComponent(OffcanvasComponent, { projectableNodes: [[inside]] });
+      const modalRef = outlet.createComponent(ModalComponent);
+      onTestFinished(() => {
+        modalRef.destroy();
+        other.destroy();
+      });
+      other.location.nativeElement.style.position = 'fixed';
+      other.setInput('backdrop', false);
+      other.setInput('visible', true);
+      fixture.detectChanges();
+
+      componentRef.setInput('visible', true);
+      fixture.detectChanges();
+      expect(covered(page)).toBe(true);
+      expect(covered(inside)).toBe(false);
+
+      modalRef.setInput('visible', true);
+      fixture.detectChanges();
+      expect(covered(inside)).toBe(true);
+
+      modalRef.setInput('visible', false);
+      fixture.detectChanges();
+      expect(covered(inside)).toBe(false);
+      expect(covered(page)).toBe(true);
+    });
+
+    it('should hide a panel opened under an open modal from assistive technology', () => {
+      const inside = document.createElement('button');
+      const outlet = fixture.componentInstance.outlet();
+      const modalRef = outlet.createComponent(ModalComponent);
+      const panel = outlet.createComponent(OffcanvasComponent, { projectableNodes: [[inside]] });
+      onTestFinished(() => {
+        panel.destroy();
+        modalRef.destroy();
+      });
+      const host: HTMLElement = panel.location.nativeElement;
+      host.style.position = 'fixed';
+      modalRef.setInput('visible', true);
+      fixture.detectChanges();
+
+      panel.setInput('visible', true);
+      fixture.detectChanges();
+      expect({ hidden: host.getAttribute('aria-hidden'), inert: !!host.inert, inside: covered(inside) }).toEqual({
+        hidden: 'true',
+        inert: false,
+        inside: true
+      });
+
+      modalRef.setInput('visible', false);
+      fixture.detectChanges();
+      expect({ hidden: host.getAttribute('aria-hidden'), inside: covered(inside) }).toEqual({
+        hidden: null,
+        inside: false
+      });
     });
   });
 

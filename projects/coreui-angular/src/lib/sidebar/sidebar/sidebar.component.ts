@@ -24,6 +24,7 @@ import { Subscription } from 'rxjs';
 import { BackdropService } from '../../backdrop/backdrop.service';
 import { isReplayedEvent } from '../../shared/event.utils';
 import { restoreFocus } from '../../shared/focus.utils';
+import { PageInertService } from '../../services/page-inert.service';
 import { ISidebarAction, SidebarService } from '../sidebar.service';
 
 @Component({
@@ -50,6 +51,7 @@ export class SidebarComponent implements OnDestroy, OnInit {
   readonly #sidebarService = inject(SidebarService);
   readonly #backdropService = inject(BackdropService);
   readonly #focusTrapFactory = inject(FocusTrapFactory);
+  readonly #pageInert = inject(PageInertService);
   readonly #hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly #injector = inject(Injector);
 
@@ -165,6 +167,9 @@ export class SidebarComponent implements OnDestroy, OnInit {
     untracked(() => {
       if (visible !== this.#pageVisible()) {
         this.#pageVisible.set(visible);
+        if (!visible) {
+          this.#pageInert.close(this);
+        }
         this.visibleChange?.emit(visible);
       }
     });
@@ -236,6 +241,7 @@ export class SidebarComponent implements OnDestroy, OnInit {
   });
 
   ngOnInit(): void {
+    this.#pageInert.bindsInert(this.#hostElement.nativeElement);
     this.setInitialState();
     this.stateToggleSubscribe();
     this.layoutChangeSubscribe();
@@ -312,6 +318,7 @@ export class SidebarComponent implements OnDestroy, OnInit {
     this.#focusTrap ??= this.#focusTrapFactory.create(host, true);
     this.#focusTrap.enabled = true;
     this.#focusTrap.attachAnchors();
+    this.#pageInert.open(this, host, 1);
     afterNextRender({ write: () => host.focus({ preventScroll: true }) }, { injector: this.#injector });
   }
 
@@ -320,6 +327,7 @@ export class SidebarComponent implements OnDestroy, OnInit {
       return;
     }
     this.#focusTrap.enabled = false;
+    this.#pageInert.close(this);
     if (returnFocus) {
       restoreFocus(this.#hostElement.nativeElement, [this.#trigger, this.#focusBeforeDrawer]);
     }

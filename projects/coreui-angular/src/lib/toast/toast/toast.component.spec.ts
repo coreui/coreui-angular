@@ -1,9 +1,12 @@
-import { AnimationCallbackEvent } from '@angular/core';
+import { AnimationCallbackEvent, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { expect, vi } from 'vitest';
 
 import { ToastComponent } from './toast.component';
 import { ToastCloseDirective } from '../toast-close.directive';
+import { ToastBodyComponent } from '../toast-body/toast-body.component';
+import { ToastHeaderComponent } from '../toast-header/toast-header.component';
+import { ModalComponent } from '../../modal/modal/modal.component';
 
 const flush = () => new Promise((resolve) => setTimeout(resolve));
 
@@ -22,6 +25,15 @@ const holdTransitions = (element: HTMLElement) => {
     return [{ transitionProperty: 'opacity', finished } as unknown as Animation];
   };
   return { reads, ends };
+};
+
+const covered = (element: Element | null) => {
+  for (let node = element; node; node = node.parentElement) {
+    if ((node as HTMLElement).inert === true) {
+      return true;
+    }
+  }
+  return false;
 };
 
 describe('ToastComponent', () => {
@@ -118,6 +130,62 @@ describe('ToastComponent', () => {
     fixture.componentRef.setInput('visible', false);
     await fixture.whenStable();
     expect(component.visibleChange.emit).toHaveBeenCalledWith(false);
+  });
+});
+
+@Component({
+  template: `
+    <c-modal [visible]="modalVisible()" />
+    <c-toast [autohide]="false" [visible]="toastVisible()">
+      <c-toast-header>Header</c-toast-header>
+      <c-toast-body>Body</c-toast-body>
+    </c-toast>
+  `,
+  imports: [ModalComponent, ToastBodyComponent, ToastComponent, ToastHeaderComponent]
+})
+class ModalSiblingToastComponent {
+  readonly modalVisible = signal(false);
+  readonly toastVisible = signal(true);
+}
+
+describe('ToastComponent page inert', () => {
+  let fixture: ComponentFixture<ModalSiblingToastComponent>;
+  let toast: HTMLElement;
+
+  const settle = async () => {
+    await fixture.whenStable();
+    await flush();
+  };
+
+  const content = () => ['c-toast-header', 'c-toast-body'].map((selector) => covered(toast.querySelector(selector)));
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(ModalSiblingToastComponent);
+    await settle();
+    toast = fixture.nativeElement.querySelector('c-toast');
+  });
+
+  it('should have its content inert, not its host, while a modal next to it is open', async () => {
+    fixture.componentInstance.modalVisible.set(true);
+    await settle();
+    expect(toast.inert).toBeFalsy();
+    expect(content()).toEqual([true, true]);
+
+    fixture.componentInstance.modalVisible.set(false);
+    await settle();
+    expect(toast.inert).toBeFalsy();
+    expect(content()).toEqual([false, false]);
+  });
+
+  it('should stay inert when hidden while a modal next to it is open and the modal closes', async () => {
+    fixture.componentInstance.modalVisible.set(true);
+    await settle();
+    fixture.componentInstance.toastVisible.set(false);
+    await settle();
+
+    fixture.componentInstance.modalVisible.set(false);
+    await settle();
+    expect(toast.inert).toBe(true);
   });
 });
 

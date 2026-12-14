@@ -3,6 +3,7 @@ import {
   Component,
   ComponentRef,
   effect,
+  ElementRef,
   inject,
   input,
   signal,
@@ -30,6 +31,9 @@ import { replay } from '../../../testing/replayed-event';
 const nextTask = () => new Promise((resolve) => setTimeout(resolve));
 
 const backdrops = () => document.querySelectorAll<HTMLElement>('.sidebar-backdrop');
+
+const covered = (element: Element | null): boolean =>
+  !!element && ((element as HTMLElement).inert === true || covered(element.parentElement));
 
 const provideLayout = (layout: Observable<boolean>) => ({
   provide: BreakpointObserver,
@@ -1527,10 +1531,16 @@ describe('SidebarComponent single state', () => {
 
 @Component({
   template: `
+    <c-modal [visible]="leadingModal()" (visibleChange)="leadingModal.set($event)">
+      <button id="in-leading-modal">In leading modal</button>
+    </c-modal>
+    <c-offcanvas style="position: fixed" [visible]="leadingOffcanvas()" (visibleChange)="leadingOffcanvas.set($event)">
+      <button id="in-leading-offcanvas">In leading offcanvas</button>
+    </c-offcanvas>
     <button id="page">Page</button>
     <button id="opener" cSidebarToggle="s1">Open</button>
     @if (shown()) {
-      <c-sidebar id="s1" [overlaid]="overlaid()" [visible]="visible()">
+      <c-sidebar id="s1" [overlaid]="overlaid()" [visible]="visible()" (visibleChange)="onVisibleChange($event)">
         <button id="inside">Inside</button>
         <button id="close" cSidebarToggle="s1">Close</button>
         <c-modal [role]="modalRole()" [visible]="modal()" (visibleChange)="modal.set($event)">
@@ -1541,16 +1551,30 @@ describe('SidebarComponent single state', () => {
         </c-offcanvas>
       </c-sidebar>
     }
+    <c-modal [visible]="pageModal()" (visibleChange)="pageModal.set($event)">
+      <button id="in-page-modal">In page modal</button>
+    </c-modal>
   `,
   imports: [SidebarComponent, SidebarToggleDirective, ModalComponent, OffcanvasComponent]
 })
 class OverlaySidebarComponent {
+  readonly #element = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly leadingModal = signal(false);
+  readonly leadingOffcanvas = signal(false);
   readonly modal = signal(false);
   readonly modalRole = signal('dialog');
   readonly offcanvas = signal(false);
   readonly overlaid = signal(false);
+  readonly pageCoveredOnClose: boolean[] = [];
+  readonly pageModal = signal(false);
   readonly shown = signal(true);
   readonly visible = signal(false);
+
+  onVisibleChange(visible: boolean): void {
+    if (!visible) {
+      this.pageCoveredOnClose.push(covered(this.#element.nativeElement.querySelector('#page')));
+    }
+  }
 }
 
 @Component({
@@ -1801,6 +1825,198 @@ describe('SidebarComponent over the page', () => {
     expect({ closed, open: names() }).toEqual({
       closed: [null, null, null, null],
       open: ['Static name', 'Sidebar', 'Bound name', 'Sidebar']
+    });
+  });
+
+  describe('page inert', () => {
+    const openByPage = async () => {
+      query('#opener').focus();
+      host.visible.set(true);
+      await settle();
+    };
+
+    const focusCalls = (target: HTMLElement) => {
+      const calls: boolean[] = [];
+      const focus = target.focus;
+      vi.spyOn(target, 'focus').mockImplementation((options) => {
+        calls.push(covered(target));
+        focus.call(target, options);
+      });
+      return calls;
+    };
+
+    it('should make the rest of the page inert while it is open over the page', async () => {
+      await mount();
+      await openByPointer();
+      const open = ['#page', '#opener', '#inside'].map((selector) => covered(query(selector)));
+      escape(query('#inside'));
+      await settle();
+      expect([open, [covered(query('#page')), covered(query('#opener'))]]).toEqual([
+        [true, true, false],
+        [false, false]
+      ]);
+    });
+
+    it.each([
+      ['visible', false],
+      ['overlaid', true]
+    ])('should leave the page live when it is %s on desktop', async (_, overlaid) => {
+      await mount(false);
+      host.overlaid.set(overlaid);
+      await openByPointer();
+      expect([sidebar.visible, covered(query('#page')), covered(query('#opener'))]).toEqual([true, false, false]);
+    });
+
+    it.each([
+      ['Escape in the panel', openByPointer, () => escape(query('#inside'))],
+      ['a backdrop click', openByPointer, () => backdrops()[0].click()],
+      [
+        'the hide action of a nav link',
+        openByPointer,
+        () => TestBed.inject(SidebarService).toggle({ toggle: 'visible', sidebar })
+      ],
+      ['the page setting [visible] to false', openByPage, () => host.visible.set(false)],
+      ['its destruction', openByPointer, () => host.shown.set(false)]
+    ])('should give the page back before focus returns to the toggler after %s', async (_, open, close) => {
+      await mount();
+      await open();
+      const before = covered(query('#page'));
+      const calls = focusCalls(query('#opener'));
+      close();
+      await settle();
+      expect({ before, calls, after: covered(query('#page')) }).toEqual({ before: true, calls: [false], after: false });
+    });
+
+    it('should give the page back without returning focus when it moves into the layout', async () => {
+      await mount(false);
+      host.visible.set(true);
+      await settle();
+      layout.next(true);
+      await settle();
+      await openByPointer();
+      const before = covered(query('#page'));
+      const calls = focusCalls(query('#opener'));
+      query('#inside').focus();
+      layout.next(false);
+      await settle();
+      expect({
+        before,
+        calls,
+        after: covered(query('#page')),
+        focusInPanel: document.activeElement === query('#inside')
+      }).toEqual({ before: true, calls: [], after: false, focusInPanel: true });
+    });
+
+    it.each([
+      ['Escape', () => escape(query('#inside'))],
+      ['a backdrop click', () => backdrops()[0].click()]
+    ])('should give the page back before it reports closing on %s', async (_, close) => {
+      await mount();
+      await openByPointer();
+      const before = covered(query('#page'));
+      close();
+      await settle();
+      expect({ before, onClose: host.pageCoveredOnClose }).toEqual({ before: true, onClose: [false] });
+    });
+
+    it('should keep the trap anchors and the backdrop live on top and cover the anchors under a modal', async () => {
+      await mount();
+      await openByPointer();
+      const root = fixture.nativeElement as HTMLElement;
+      const layers = () => ({
+        anchors: Array.from(root.querySelectorAll(':scope > .cdk-focus-trap-anchor'), covered),
+        backdrop: covered(backdrops()[0]),
+        page: covered(query('#page'))
+      });
+      const onTop = layers();
+      host.modal.set(true);
+      await settle();
+      const underModal = layers();
+      host.modal.set(false);
+      await settle();
+      expect({ onTop, underModal, afterModal: layers() }).toEqual({
+        onTop: { anchors: [false, false], backdrop: false, page: true },
+        underModal: { anchors: [true, true], backdrop: false, page: true },
+        afterModal: { anchors: [false, false], backdrop: false, page: true }
+      });
+    });
+
+    it('should hide the panel from assistive technology under a modal opened next to it', async () => {
+      await mount();
+      await openByPointer();
+      const state = () => ({
+        anchors: Array.from(element.parentElement!.querySelectorAll(':scope > .cdk-focus-trap-anchor'), covered),
+        hidden: element.getAttribute('aria-hidden'),
+        inside: covered(query('#inside')),
+        page: covered(query('#page'))
+      });
+      host.pageModal.set(true);
+      await settle();
+      const underModal = state();
+      host.pageModal.set(false);
+      await settle();
+      expect({ underModal, afterModal: state() }).toEqual({
+        underModal: { anchors: [true, true], hidden: 'true', inside: true, page: true },
+        afterModal: { anchors: [false, false], hidden: null, inside: false, page: true }
+      });
+    });
+
+    it('should stay under an open modal declared before it', async () => {
+      await mount();
+      await openByPointer();
+      host.leadingModal.set(true);
+      await settle();
+      expect({ inside: covered(query('#inside')), inModal: covered(query('#in-leading-modal')) }).toEqual({
+        inside: true,
+        inModal: false
+      });
+    });
+
+    it('should stay under an open offcanvas declared before it', async () => {
+      await mount();
+      await openByPointer();
+      host.leadingOffcanvas.set(true);
+      await settle();
+      expect({ inside: covered(query('#inside')), inOffcanvas: covered(query('#in-leading-offcanvas')) }).toEqual({
+        inside: true,
+        inOffcanvas: false
+      });
+    });
+
+    it('should leave the page live when the opened drawer has a hidden ancestor', async () => {
+      await mount();
+      element.parentElement!.style.display = 'none';
+      await openByPointer();
+      expect({ visible: sidebar.visible, page: covered(query('#page')) }).toEqual({ visible: true, page: false });
+    });
+
+    it('should keep its own inert when it closes on mobile under a modal opened next to it', async () => {
+      await mount(false);
+      host.visible.set(true);
+      await settle();
+      const writes: boolean[] = [];
+      let inert = element.inert;
+      Object.defineProperty(element, 'inert', {
+        configurable: true,
+        get: () => inert,
+        set: (value: boolean) => {
+          inert = value;
+          writes.push(value);
+        }
+      });
+      host.pageModal.set(true);
+      await settle();
+      const insideUnderModal = covered(query('#inside'));
+      layout.next(true);
+      await settle();
+      host.pageModal.set(false);
+      await settle();
+      expect({
+        insideUnderModal,
+        inert: element.inert,
+        hidden: element.getAttribute('aria-hidden'),
+        writes
+      }).toEqual({ insideUnderModal: true, inert: true, hidden: null, writes: [true] });
     });
   });
 });
