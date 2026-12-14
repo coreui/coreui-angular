@@ -31,6 +31,7 @@ import { ModalContentComponent } from '../modal-content/modal-content.component'
 import { ModalDialogComponent } from '../modal-dialog/modal-dialog.component';
 import { restoreFocus } from '../../shared/focus.utils';
 import { afterTransitions } from '../../shared/transition.utils';
+import { PageInertService } from '../../services/page-inert.service';
 import { UIDService } from '../../services/uid.service';
 
 @Component({
@@ -57,6 +58,7 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
   readonly #hostElement = inject(ElementRef);
   readonly #modalService = inject(ModalService);
   readonly #backdropService = inject(BackdropService);
+  readonly #pageInert = inject(PageInertService);
 
   readonly #destroyRef = inject(DestroyRef);
   readonly #platformId = inject(PLATFORM_ID);
@@ -203,6 +205,9 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
       this.animateStart();
       this.setBodyStyles(visible);
       this.setBackdrop(this.backdrop() !== false && visible);
+      if (!visible) {
+        this.#pageInert.close(this);
+      }
       this.visibleChange?.emit(visible);
     });
   });
@@ -217,6 +222,7 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
     untracked(() => {
       if (visible && afterViewInit) {
         this.#focusBeforeShow = this.#document.activeElement as HTMLElement | null;
+        this.#pageInert.open(this, this.#hostElement.nativeElement, 3);
         if (this.focus() && isPlatformBrowser(this.#platformId)) {
           setTimeout(() => {
             if (!this.focusTrap()?.focusTrap.focusInitialElement()) {
@@ -349,6 +355,7 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngOnInit(): void {
+    this.#pageInert.bindsInert(this.#hostElement.nativeElement);
     this.stateToggleSubscribe();
   }
 
@@ -359,6 +366,7 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngOnDestroy(): void {
+    this.#pageInert.close(this);
     if (this.#trigger || this.#focusBeforeShow) {
       this.#restoreFocus();
     }

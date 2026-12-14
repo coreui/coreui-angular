@@ -1,6 +1,15 @@
 /// <reference types="vitest/globals" />
 import { CdkTrapFocus } from '@angular/cdk/a11y';
-import { Component, ComponentRef, DOCUMENT, PLATFORM_ID, viewChild, ViewContainerRef } from '@angular/core';
+import {
+  Component,
+  ComponentRef,
+  DOCUMENT,
+  ElementRef,
+  PLATFORM_ID,
+  signal,
+  viewChild,
+  ViewContainerRef
+} from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -26,6 +35,15 @@ const holdTransitions = (...elements: Element[]) =>
     return end;
   });
 
+const covered = (element: Element | null) => {
+  for (let node = element; node; node = node.parentElement) {
+    if ((node as HTMLElement).inert === true) {
+      return true;
+    }
+  }
+  return false;
+};
+
 @Component({
   template: '<ng-container #outlet />'
 })
@@ -42,6 +60,31 @@ class TestComponent {
 })
 class OptionalIdHostComponent {
   id: string | undefined = undefined;
+}
+
+@Component({
+  template: `
+    <button #outside type="button">Outside</button>
+    <p #text>Page</p>
+    <c-modal [portal]="portal()" [visible]="visible()" (visibleChange)="onVisibleChange($event, outside)">
+      <button #inside type="button">Inside</button>
+    </c-modal>
+  `,
+  imports: [ModalComponent]
+})
+class PageComponent {
+  readonly portal = signal(false);
+  readonly visible = signal(false);
+  readonly changes: [boolean, boolean][] = [];
+  readonly modal = viewChild.required(ModalComponent);
+  readonly host = viewChild.required(ModalComponent, { read: ElementRef });
+  readonly outside = viewChild.required<ElementRef<HTMLButtonElement>>('outside');
+  readonly text = viewChild.required<ElementRef<HTMLElement>>('text');
+  readonly inside = viewChild.required<ElementRef<HTMLButtonElement>>('inside');
+
+  onVisibleChange(visible: boolean, page: HTMLElement): void {
+    this.changes.push([visible, covered(page)]);
+  }
 }
 
 describe('ModalComponent', () => {
@@ -849,6 +892,201 @@ describe('ModalComponent', () => {
       const trap = fixture.debugElement.query(By.directive(CdkTrapFocus)).injector.get(CdkTrapFocus);
       expect(trap.enabled).toBe(true);
       expect(trap.autoCapture).toBe(false);
+    });
+  });
+
+  describe('page inert', () => {
+    let pageFixture: ComponentFixture<PageComponent> | undefined;
+    let other: ComponentRef<ModalComponent> | undefined;
+
+    const settle = async () => {
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+    };
+
+    const create = (visible = false) => {
+      pageFixture = TestBed.createComponent(PageComponent);
+      pageFixture.componentInstance.visible.set(visible);
+      return pageFixture.componentInstance;
+    };
+
+    const inertPage = () =>
+      Array.from(document.body.querySelectorAll('*')).filter(
+        (node) => (node as HTMLElement).inert === true && node.localName !== 'c-modal'
+      );
+
+    const focusCalls = (target: HTMLElement) => {
+      const calls: boolean[] = [];
+      vi.spyOn(target, 'focus').mockImplementation((options) => {
+        calls.push(covered(target));
+        HTMLElement.prototype.focus.call(target, options);
+      });
+      return calls;
+    };
+
+    const openFrom = async (page: PageComponent, target: HTMLElement) => {
+      target.focus();
+      page.visible.set(true);
+      await settle();
+      page.inside().nativeElement.focus();
+      expect(covered(target)).toBe(true);
+      return focusCalls(target);
+    };
+
+    afterEach(async () => {
+      if (pageFixture && !pageFixture.componentRef.hostView.destroyed) {
+        pageFixture.componentInstance.visible.set(false);
+        pageFixture.componentInstance.modal().visible.set(false);
+      }
+      other?.instance.visible.set(false);
+      await settle();
+      other?.destroy();
+      pageFixture = undefined;
+      other = undefined;
+    });
+
+    it('should leave the page live while the modal has never opened', async () => {
+      create();
+      await settle();
+      expect(inertPage()).toEqual([]);
+    });
+
+    it.each([
+      ['in place', false],
+      ['in a portal', true]
+    ])('should make the page around the open modal inert %s and give it back on close', async (_, portal) => {
+      const page = create();
+      page.portal.set(portal);
+      await settle();
+
+      page.visible.set(true);
+      await settle();
+      expect(page.host().nativeElement.parentElement === document.body).toBe(portal);
+      expect(covered(page.outside().nativeElement)).toBe(true);
+      expect(covered(page.text().nativeElement)).toBe(true);
+      expect(covered(page.host().nativeElement)).toBe(false);
+
+      page.visible.set(false);
+      await settle();
+      expect(inertPage()).toEqual([]);
+    });
+
+    it('should make the page inert from the first change detection when created visible', () => {
+      const page = create(true);
+      pageFixture!.detectChanges();
+      expect(covered(page.outside().nativeElement)).toBe(true);
+      expect(covered(page.host().nativeElement)).toBe(false);
+    });
+
+    it.each<[string, (page: PageComponent) => void]>([
+      ['the escape key', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+      [
+        'a click on the backdrop',
+        ({ host }) => {
+          host().nativeElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+          host().nativeElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        }
+      ],
+      ['the visible input', ({ visible }) => visible.set(false)]
+    ])('should give the page back before returning focus on %s', async (_, close) => {
+      const page = create();
+      await settle();
+      const calls = await openFrom(page, page.outside().nativeElement);
+
+      close(page);
+      await settle();
+      expect(calls).toEqual([false]);
+    });
+
+    it('should give the page back before returning focus to the trigger on a close action', async () => {
+      const service = TestBed.inject(ModalService);
+      const page = create();
+      await settle();
+      const trigger = page.outside().nativeElement;
+      service.toggle({ show: true, modal: page.modal(), trigger });
+      await settle();
+      page.inside().nativeElement.focus();
+      expect(covered(trigger)).toBe(true);
+      const calls = focusCalls(trigger);
+
+      service.toggle({ show: false });
+      await settle();
+      expect(calls).toEqual([false]);
+    });
+
+    it('should give the page back before returning focus when destroyed while open', async () => {
+      const trigger = document.createElement('button');
+      document.body.append(trigger);
+      onTestFinished(() => trigger.remove());
+      const page = create();
+      await settle();
+      const calls = await openFrom(page, trigger);
+
+      pageFixture!.destroy();
+      expect(calls).toEqual([false]);
+    });
+
+    it('should give the page back before visibleChange emits on close', async () => {
+      const page = create();
+      await settle();
+      page.visible.set(true);
+      await settle();
+      expect(covered(page.outside().nativeElement)).toBe(true);
+      page.changes.length = 0;
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await settle();
+      expect(page.changes).toEqual([[false, false]]);
+    });
+
+    it('should hide an open modal under a later one without writing inert on its host', async () => {
+      other = fixture.componentInstance.outlet().createComponent(ModalComponent);
+      component.visible.set(true);
+      await settle();
+      other.instance.visible.set(true);
+      await settle();
+      const dialog = element.querySelector('.modal-dialog');
+      expect(element.getAttribute('aria-hidden')).toBe('true');
+      expect(element.inert).toBeFalsy();
+      expect(covered(dialog)).toBe(true);
+      expect(covered(other.location.nativeElement)).toBe(false);
+
+      other.instance.visible.set(false);
+      await settle();
+      expect(element.hasAttribute('aria-hidden')).toBe(false);
+      expect(covered(dialog)).toBe(false);
+    });
+
+    it('should hide a modal opened under a later open one', async () => {
+      other = fixture.componentInstance.outlet().createComponent(ModalComponent);
+      other.instance.visible.set(true);
+      await settle();
+      component.visible.set(true);
+      await settle();
+      expect(element.getAttribute('aria-hidden')).toBe('true');
+      expect(element.inert).toBeFalsy();
+      expect(covered(element.querySelector('.modal-dialog'))).toBe(true);
+      expect(covered(other.location.nativeElement)).toBe(false);
+
+      other.instance.visible.set(false);
+      await settle();
+      expect(element.hasAttribute('aria-hidden')).toBe(false);
+      expect(covered(element.querySelector('.modal-dialog'))).toBe(false);
+    });
+
+    it('should leave a modal that closed under a later one inert once both are closed', async () => {
+      other = fixture.componentInstance.outlet().createComponent(ModalComponent);
+      component.visible.set(true);
+      await settle();
+      other.instance.visible.set(true);
+      await settle();
+
+      component.visible.set(false);
+      await settle();
+      other.instance.visible.set(false);
+      await settle();
+      expect(element.inert).toBe(true);
+      expect(element.hasAttribute('aria-hidden')).toBe(false);
     });
   });
 

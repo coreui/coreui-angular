@@ -22,6 +22,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { skipWhile } from 'rxjs';
 
 import { Colors } from '../../coreui.types';
+import { PageInertService } from '../../services/page-inert.service';
 import { afterTransitions } from '../../shared/transition.utils';
 import { ToasterService } from '../toaster/toaster.service';
 import { TToasterPlacement } from '../toaster/toaster.component';
@@ -56,6 +57,7 @@ export class ToastComponent implements OnInit, OnDestroy {
   readonly hostElement = inject(ElementRef);
   readonly renderer = inject(Renderer2);
   readonly toasterService = inject(ToasterService);
+  readonly #pageInert = inject(PageInertService);
 
   /**
    * Toast created by `ToasterComponent.addToast()`, not declared in the template.
@@ -173,6 +175,7 @@ export class ToastComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
+    this.#pageInert.bindsInert(this.hostElement.nativeElement);
     if (this.visible) {
       this.toasterService.setState({
         toast: this,

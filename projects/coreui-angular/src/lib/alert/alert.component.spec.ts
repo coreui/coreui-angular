@@ -4,6 +4,7 @@ import { expect } from 'vitest';
 
 import { AlertComponent } from './alert.component';
 import { ButtonCloseDirective } from '../button';
+import { ModalComponent } from '../modal/modal/modal.component';
 import { TemplateIdDirective } from '../shared';
 import {
   AnimationCallbackEvent,
@@ -134,6 +135,43 @@ describe('AlertComponent', () => {
   it('should declare a hidden host display none over display utilities', () => {
     const { attribute, css } = hostStyles(fixture.nativeElement);
     expect(css).toMatch(new RegExp(String.raw`\[hidden\]\[${attribute}\]\s*\{\s*display:\s*none !important;`));
+  });
+});
+
+@Component({
+  template: `
+    <c-modal [visible]="modalVisible()" />
+    <c-alert>Text</c-alert>
+  `,
+  imports: [AlertComponent, ModalComponent]
+})
+class ModalSiblingAlertComponent {
+  readonly modalVisible = signal(false);
+}
+
+describe('AlertComponent page inert', () => {
+  let fixture: ComponentFixture<ModalSiblingAlertComponent>;
+  let alert: HTMLElement;
+
+  const settle = async () => {
+    await fixture.whenStable();
+    await flush();
+  };
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(ModalSiblingAlertComponent);
+    await settle();
+    alert = fixture.nativeElement.querySelector('c-alert');
+  });
+
+  it('should be inert only while a modal next to it is open', async () => {
+    fixture.componentInstance.modalVisible.set(true);
+    await settle();
+    expect(alert.inert).toBe(true);
+
+    fixture.componentInstance.modalVisible.set(false);
+    await settle();
+    expect(alert.inert).toBe(false);
   });
 });
 

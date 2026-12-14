@@ -4,6 +4,7 @@ import { DomPortal, DomPortalOutlet } from '@angular/cdk/portal';
 import { isPlatformBrowser } from '@angular/common';
 import {
   afterEveryRender,
+  AfterViewInit,
   booleanAttribute,
   Component,
   computed,
@@ -20,13 +21,15 @@ import {
   PLATFORM_ID,
   Renderer2,
   signal,
-  untracked
+  untracked,
+  viewChild
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 
 import { BackdropService } from '../../backdrop/backdrop.service';
+import { PageInertService } from '../../services/page-inert.service';
 import { ThemeDirective } from '../../shared';
 import { restoreFocus } from '../../shared/focus.utils';
 import { afterTransitions } from '../../shared/transition.utils';
@@ -45,14 +48,14 @@ let nextId = 0;
     '[attr.id]': 'id()',
     '[inert]': 'hostInert()',
     '[attr.role]': 'visible() ? role() : null',
-    '[aria-modal]': 'visible() ? ariaModal() : null',
+    '[aria-modal]': 'modal() || null',
     '[attr.tabindex]': 'ariaHidden() ? null : tabIndex',
     '[class]': 'hostClasses()',
     '(document:keydown)': 'onKeyDownHandler($event)',
     '(window:resize)': 'onResizeHandler()'
   }
 })
-export class OffcanvasComponent implements OnInit, OnDestroy {
+export class OffcanvasComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly #document = inject<Document>(DOCUMENT);
   readonly #platformId = inject(PLATFORM_ID);
   readonly #renderer = inject(Renderer2);
@@ -61,6 +64,9 @@ export class OffcanvasComponent implements OnInit, OnDestroy {
   readonly #backdropService = inject(BackdropService);
   readonly #breakpointObserver = inject(BreakpointObserver);
   readonly #destroyRef = inject(DestroyRef);
+  readonly #pageInert = inject(PageInertService);
+
+  private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
 
   /**
    * Backdrop on the body while the offcanvas is open.
@@ -121,9 +127,10 @@ export class OffcanvasComponent implements OnInit, OnDestroy {
   readonly role = input<string>('dialog');
 
   /**
-   * `aria-modal`, rendered while the offcanvas is open.
+   * `aria-modal` attribute of the offcanvas.
    * @returns boolean
    * @default true
+   * @deprecated 5.7.48. No replacement. An open panel with a backdrop always has `aria-modal`. Without a backdrop or in place it never has.
    */
   readonly ariaModal = input(true, { transform: booleanAttribute });
 
@@ -196,10 +203,30 @@ export class OffcanvasComponent implements OnInit, OnDestroy {
         }
         this.setFocus();
       } else {
+        this.#pageInert.close(this);
         this.#shownAsPanel = false;
         this.#restoreFocus();
       }
       this.visibleChange?.emit(visible);
+    });
+  });
+
+  readonly #pageInertEffect = effect(() => {
+    const modal = this.modal();
+    const panel = this.visible() && !this.#inPlace();
+    untracked(() => {
+      const host = this.#hostElement.nativeElement;
+      if (modal) {
+        this.#pageInert.unlayer(this);
+        this.#pageInert.open(this, host, 2);
+      } else {
+        this.#pageInert.close(this);
+        if (panel) {
+          this.#pageInert.layer(this, host, 2);
+        } else {
+          this.#pageInert.unlayer(this);
+        }
+      }
     });
   });
 
@@ -245,6 +272,8 @@ export class OffcanvasComponent implements OnInit, OnDestroy {
       show: visible
     } as Record<string, boolean>;
   });
+
+  protected readonly modal = computed(() => this.visible() && !this.#inPlace() && this.backdrop() !== false);
 
   readonly ariaHidden = computed(() => {
     return this.visible() || this.#inPlace() ? null : true;
@@ -334,7 +363,13 @@ export class OffcanvasComponent implements OnInit, OnDestroy {
     });
   }
 
+  ngAfterViewInit(): void {
+    this.#pageInert.bindsInert(this.#hostElement.nativeElement, this.content().nativeElement);
+  }
+
   ngOnDestroy(): void {
+    this.#pageInert.close(this);
+    this.#pageInert.unlayer(this);
     if (this.#trigger || this.#focusBeforeShow) {
       this.#restoreFocus();
     }
