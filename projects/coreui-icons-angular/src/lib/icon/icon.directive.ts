@@ -1,5 +1,16 @@
 import { isPlatformServer } from '@angular/common';
-import { computed, Directive, DOCUMENT, inject, input, PLATFORM_ID } from '@angular/core';
+import {
+  computed,
+  Directive,
+  DOCUMENT,
+  effect,
+  ElementRef,
+  HostAttributeToken,
+  inject,
+  input,
+  PLATFORM_ID,
+  Renderer2
+} from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 
 import { IconSetService } from '../icon-set';
@@ -16,13 +27,19 @@ import { escapeHtml, transformName } from './icon.utils';
     '[attr.viewBox]': 'viewBox()',
     '[attr.xmlns]': 'xmlns()',
     '[attr.pointer-events]': 'pointerEvents()',
-    '[attr.role]': 'role()',
-    '[attr.aria-hidden]': 'true'
+    '[attr.role]': 'role()'
   }
 })
 export class IconDirective implements IIcon {
   readonly #sanitizer = inject(DomSanitizer);
   readonly #iconSet = inject(IconSetService);
+  readonly #renderer = inject(Renderer2);
+  readonly #element: Element = inject(ElementRef).nativeElement;
+  readonly #static: Record<string, string | null> = {
+    'aria-hidden': inject(new HostAttributeToken('aria-hidden'), { optional: true }),
+    'aria-label': inject(new HostAttributeToken('aria-label'), { optional: true })
+  };
+  readonly #written: Record<string, string | null> = {};
 
   /**
    * SVG content of the icon, or a `[viewBox, content]` pair.
@@ -41,7 +58,9 @@ export class IconDirective implements IIcon {
   readonly size = input<IconSize>('');
 
   /**
-   * SVG `title` tag.
+   * SVG `title` tag, also set as the svg's `aria-label` unless the svg has its own.
+   * An svg named by no `title`, `aria-label` or `aria-labelledby` gets `aria-hidden="true"`, checked when the icon renders
+   * and when `title` changes; an `aria-hidden` or `aria-label` the page sets on the svg, static or bound, is left as it is.
    */
   readonly title = input<string>();
 
@@ -84,6 +103,36 @@ export class IconDirective implements IIcon {
     if (isPlatformServer(inject(PLATFORM_ID))) {
       patchSvgInnerHtml(inject(DOCUMENT));
     }
+    effect(() => {
+      const title = this.title();
+      const named = title || this.#pageValue('aria-label') || this.#element.hasAttribute('aria-labelledby');
+      this.#write('aria-hidden', named ? null : 'true');
+      this.#write('aria-label', title || null);
+    });
+  }
+
+  #pageValue(name: string) {
+    const current = this.#element.getAttribute(name);
+    return current !== null && current !== this.#written[name] ? current : null;
+  }
+
+  #write(name: string, value: string | null) {
+    if (this.#static[name] !== null) {
+      return;
+    }
+    if (!(name in this.#written) && this.#element.getAttribute(name) === value) {
+      this.#written[name] = value;
+      return;
+    }
+    if (this.#pageValue(name) !== null) {
+      return;
+    }
+    if (value === null) {
+      this.#renderer.removeAttribute(this.#element, name);
+    } else {
+      this.#renderer.setAttribute(this.#element, name, value);
+    }
+    this.#written[name] = value;
   }
 
   readonly hostClasses = computed<NgCssClass>(() => {

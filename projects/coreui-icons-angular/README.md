@@ -124,7 +124,7 @@ proprerty | type | default | description
 `name` | string | undefined | name of SVG icon stored in IconSetService
 `content` | string, string[] | undefined | SVG content 
 `size` | `custom`, `custom-size`, `sm`, `lg`, `xl`, `xxl`, `3xl`, `4xl`, `5xl`, `6xl`, `7xl`, `8xl`, `9xl` | '' | Size of icon
-`title` | string | undefined |
+`title` | string | undefined | SVG `title` tag, also set as the svg's `aria-label` unless the svg has its own. An svg named by no `title`, `aria-label` or `aria-labelledby` gets `aria-hidden="true"`, checked when the icon renders and when `title` changes; an `aria-hidden` or `aria-label` you set on the svg, static or bound, is left as it is.
 `customClasses` | string | undefined | Overwrites default `.icon` classes
 `viewBox` | string | undefined | SVG `viewbox`
 `width` | string | undefined | SVG `width`

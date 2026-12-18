@@ -9,6 +9,9 @@
   </svg>
 } @else if (use()) {
   <svg xmlns="http://www.w3.org/2000/svg" [class]="computedClasses()" [cHtmlAttr]="svgAttributes()" #svgElement>
+    @if (title()) {
+      <title>{{ title() }}</title>
+    }
     <use [attr.href]="use()"></use>
   </svg>
 }
