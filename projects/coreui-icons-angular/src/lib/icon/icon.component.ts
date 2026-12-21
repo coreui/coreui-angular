@@ -35,7 +35,8 @@ export class IconComponent implements IIcon {
   readonly content = input<string | string[] | any[]>();
 
   /**
-   * HTML attributes of the svg. They override its defaults: `aria-hidden="true"`, `pointer-events="none"`,
+   * HTML attributes of the svg. They override its defaults: `aria-hidden="true"` when no `title`, `aria-label`
+   * or `aria-labelledby` names the svg, `aria-label` from `title`, `pointer-events="none"`,
    * `role="img"`, the `width` and `height` inputs and, without `use`, the `viewBox`.
    * A key missing from a new map, or set to `undefined`, restores the default. `null` or `'false'` exposes the icon.
    * A class `c-icon` sets itself (`icon`, `icon-<size>`, the host's classes) that the map repeats
@@ -74,15 +75,23 @@ export class IconComponent implements IIcon {
     return this.viewBoxInput() ?? this.scale();
   });
 
-  protected readonly svgAttributes = computed(() => ({
-    'aria-hidden': 'true',
-    'pointer-events': 'none',
-    role: 'img',
-    width: this.width(),
-    height: this.height() || this.width(),
-    viewBox: this.use() ? undefined : this.viewBox() || this.scale(),
-    ...Object.fromEntries(Object.entries(this.attributes() ?? {}).filter(([, value]) => value !== undefined))
-  }));
+  protected readonly svgAttributes = computed(() => {
+    const attributes = Object.fromEntries(
+      Object.entries(this.attributes() ?? {}).filter(([, value]) => value !== undefined)
+    );
+    const title = this.title();
+    const named = title || attributes['aria-label'] || attributes['aria-labelledby'];
+    return {
+      ...(!named && { 'aria-hidden': 'true' }),
+      ...(title && { 'aria-label': title }),
+      'pointer-events': 'none',
+      role: 'img',
+      width: this.width(),
+      height: this.height() || this.width(),
+      viewBox: this.use() ? undefined : this.viewBox() || this.scale(),
+      ...attributes
+    };
+  });
 
   readonly innerHtml = computed(() => {
     const codeVal = this.code();

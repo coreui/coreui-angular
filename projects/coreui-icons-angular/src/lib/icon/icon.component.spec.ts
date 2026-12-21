@@ -175,6 +175,87 @@ describe('IconComponent', () => {
       const title = svg.nativeElement.querySelector('title');
       expect(title).toBeNull();
     });
+
+    it('should hide the svg from assistive technologies without a name', async () => {
+      const testFixture = TestBed.createComponent(IconComponent);
+      testFixture.componentRef.setInput('name', 'cilList');
+      await testFixture.whenStable();
+
+      const svg: SVGElement = testFixture.debugElement.query(By.css('svg')).nativeElement;
+      expect(svg.getAttribute('aria-hidden')).toBe('true');
+      expect(svg.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('should name the svg by its title', async () => {
+      const testFixture = TestBed.createComponent(IconComponent);
+      testFixture.componentRef.setInput('name', 'cilList');
+      testFixture.componentRef.setInput('title', 'List Icon');
+      await testFixture.whenStable();
+
+      const svg: SVGElement = testFixture.debugElement.query(By.css('svg')).nativeElement;
+      expect(svg.hasAttribute('aria-hidden')).toBe(false);
+      expect(svg.getAttribute('role')).toBe('img');
+      expect(svg.getAttribute('aria-label')).toBe('List Icon');
+    });
+
+    it('should name the svg with use by its title', async () => {
+      const testFixture = TestBed.createComponent(IconComponent);
+      testFixture.componentRef.setInput('use', '#cil-list');
+      testFixture.componentRef.setInput('title', 'List Icon');
+      await testFixture.whenStable();
+
+      const svg: SVGElement = testFixture.debugElement.query(By.css('svg')).nativeElement;
+      expect(svg.hasAttribute('aria-hidden')).toBe(false);
+      expect(svg.getAttribute('aria-label')).toBe('List Icon');
+      expect(svg.querySelector('title + use')?.getAttribute('href')).toBe('#cil-list');
+      expect(svg.querySelector('title')?.textContent).toBe('List Icon');
+    });
+
+    it.each(['aria-label', 'aria-labelledby'])('should expose the svg named by %s', async (attribute) => {
+      const testFixture = TestBed.createComponent(IconComponent);
+      testFixture.componentRef.setInput('name', 'cilList');
+      testFixture.componentRef.setInput('attributes', { [attribute]: 'List' });
+      await testFixture.whenStable();
+
+      const svg: SVGElement = testFixture.debugElement.query(By.css('svg')).nativeElement;
+      expect(svg.hasAttribute('aria-hidden')).toBe(false);
+      expect(svg.getAttribute(attribute)).toBe('List');
+    });
+
+    it('should let aria-hidden in the attributes win over the title', async () => {
+      const testFixture = TestBed.createComponent(IconComponent);
+      testFixture.componentRef.setInput('name', 'cilList');
+      testFixture.componentRef.setInput('title', 'List Icon');
+      testFixture.componentRef.setInput('attributes', { 'aria-hidden': 'true' });
+      await testFixture.whenStable();
+
+      const svg: SVGElement = testFixture.debugElement.query(By.css('svg')).nativeElement;
+      expect(svg.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('should let aria-label in the attributes override the title', async () => {
+      const testFixture = TestBed.createComponent(IconComponent);
+      testFixture.componentRef.setInput('name', 'cilList');
+      testFixture.componentRef.setInput('title', 'List Icon');
+      testFixture.componentRef.setInput('attributes', { 'aria-label': 'Menu' });
+      await testFixture.whenStable();
+
+      const svg: SVGElement = testFixture.debugElement.query(By.css('svg')).nativeElement;
+      expect(svg.getAttribute('aria-label')).toBe('Menu');
+    });
+
+    it('should hide the svg again when the title is removed', async () => {
+      const testFixture = TestBed.createComponent(IconComponent);
+      testFixture.componentRef.setInput('name', 'cilList');
+      testFixture.componentRef.setInput('title', 'List Icon');
+      await testFixture.whenStable();
+      testFixture.componentRef.setInput('title', undefined);
+      await testFixture.whenStable();
+
+      const svg: SVGElement = testFixture.debugElement.query(By.css('svg')).nativeElement;
+      expect(svg.getAttribute('aria-hidden')).toBe('true');
+      expect(svg.hasAttribute('aria-label')).toBe(false);
+    });
   });
 
   describe('viewBox', () => {

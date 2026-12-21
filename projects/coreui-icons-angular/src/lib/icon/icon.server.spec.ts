@@ -67,6 +67,8 @@ describe('icons with a server DOM', () => {
 
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('svg title')?.textContent).toBe('List');
+    expect(element.querySelector('svg')?.getAttribute('aria-label')).toBe('List');
+    expect(element.querySelector('svg')?.hasAttribute('aria-hidden')).toBe(false);
     expect(element.querySelectorAll('svg path').length).toBeGreaterThan(0);
     expect(element.querySelector('span')?.textContent).toBe('after');
   });
