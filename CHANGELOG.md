@@ -2,6 +2,33 @@
 
 ---
 
+#### `5.7.48` for Angular 22.3.4
+
+- test(Carousel): stub the intended NG0956 when all items are replaced (#401)
+- fix(Icon): name the svg from its title and hide it only without a name (#405)
+- fix(Modal, Offcanvas, Sidebar): make the page inert under an open modal overlay (#402)
+- fix(Toast, Progress): respect prefers-reduced-motion (#403)
+- chore(dependencies): update to Angular 22.3.4
+  - `@angular-devkit/schematics` to version 22.3.2
+  - `@angular/aria` to version 22.3.4
+  - `@angular/build` to version 22.3.2
+  - `@angular/cdk` to version 22.3.4
+  - `@angular/cli` to version 22.3.2
+  - `@angular/common` to version 22.3.4
+  - `@angular/compiler` to version 22.3.4
+  - `@angular/compiler-cli` to version 22.3.4
+  - `@angular/core` to version 22.3.4
+  - `@angular/forms` to version 22.3.4
+  - `@angular/language-service` to version 22.3.4
+  - `@angular/localize` to version 22.3.4
+  - `@angular/platform-browser` to version 22.3.4
+  - `@angular/router` to version 22.3.4
+  - `actions/setup-node` to version 7.2.0
+  - `typescript-eslint` to version 8.76.0
+  - drop the `minimatch` override
+
+---
+
 #### `5.7.47` for Angular 22.3.3
 
 - fix(Breadcrumb, Carousel, Dropdown, SidebarNav, Tabs, Toast): drop root services from module providers (#390)
