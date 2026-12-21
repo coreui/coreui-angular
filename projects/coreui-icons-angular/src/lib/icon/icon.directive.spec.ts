@@ -111,7 +111,6 @@ describe('IconDirective title XSS', () => {
 
 @Component({
   template: '',
-  imports: [IconDirective],
   providers: [IconSetService]
 })
 class AccessibleNameTestComponent {
@@ -126,7 +125,7 @@ class AccessibleNameTestComponent {
 describe('IconDirective accessible name', () => {
   const render = async (template: string) => {
     TestBed.configureTestingModule({ imports: [AccessibleNameTestComponent] });
-    TestBed.overrideComponent(AccessibleNameTestComponent, { set: { template } });
+    TestBed.overrideComponent(AccessibleNameTestComponent, { set: { template, imports: [IconDirective] } });
     const fixture = TestBed.createComponent(AccessibleNameTestComponent);
     await fixture.whenStable();
     return { fixture, svg: fixture.nativeElement.querySelector('svg') as SVGElement };
