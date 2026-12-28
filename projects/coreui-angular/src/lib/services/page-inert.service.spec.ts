@@ -1,4 +1,5 @@
-import { DOCUMENT, PLATFORM_ID, Provider } from '@angular/core';
+import { createOverlayRef } from '@angular/cdk/overlay';
+import { DOCUMENT, Injector, PLATFORM_ID, Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { AnnouncerService } from './announcer.service';
@@ -278,6 +279,33 @@ describe('PageInertService', () => {
       expect(announcer).not.toBeNull();
       expect(covered(announcer as Element)).toBe(false);
       expect(coveredIds('trigger', 'menu', 'modal-close')).toEqual(['trigger']);
+    });
+  });
+
+  describe('CDK overlay container', () => {
+    it('keeps an overlay live that opens over the top overlay in a container from before', () => {
+      render(STACK);
+      const injector = TestBed.inject(Injector);
+      createOverlayRef(injector).dispose();
+      expect(document.querySelector('.cdk-overlay-container')).not.toBeNull();
+
+      service.open(owner(), byId('modal'), 3);
+      const overlay = createOverlayRef(injector);
+      onTestFinished(() => overlay.dispose());
+
+      expect(covered(overlay.hostElement)).toBe(false);
+      expect(covered(byId('trigger'))).toBe(true);
+    });
+
+    it('covers an open overlay outside the top layer, not its container, and gives it back', () => {
+      render(`${STACK}<div class="cdk-overlay-container" id="container"><div id="under"></div></div>`);
+      const modal = owner();
+
+      service.open(modal, byId('modal'), 3);
+      expect(coveredIds('container', 'under')).toEqual(['under']);
+
+      service.close(modal);
+      expect(covered(byId('under'))).toBe(false);
     });
   });
 

@@ -9,12 +9,14 @@ interface PageInertOverlay {
 const SKIPPED_TAGS = new Set(['LINK', 'META', 'NOSCRIPT', 'SCRIPT', 'STYLE', 'TEMPLATE']);
 const BACKDROPS = '.modal-backdrop, .offcanvas-backdrop, .sidebar-backdrop';
 const LIVE_REGIONS = '[aria-live], [data-coreui-live-announcer]';
+const OVERLAY_CONTAINER = '.cdk-overlay-container';
 const LAYERS = '[popover], c-toaster:not(.position-static), c-tooltip, c-popover';
 
 /**
  * Makes the page outside the top open modal overlay inert and gives it back when the overlay closes.
  * Modal, Offcanvas and the mobile Sidebar drawer report themselves. The highest rank is the top; a tie goes to the later one in the document.
  * Backdrops, live regions, toasters, tooltips, popovers and top layer elements stay live.
+ * The CDK overlay container is never inert itself, so an overlay opened in it later is live.
  */
 @Service()
 export class PageInertService {
@@ -149,7 +151,7 @@ export class PageInertService {
       }
       const bound = this.#bound.has(child);
       const onPath = kept.some((element) => child.contains(element));
-      if (bound || onPath) {
+      if (bound || onPath || child.matches(OVERLAY_CONTAINER)) {
         if (bound && !onPath && (this.#isOpen(child) || !(child as HTMLElement).inert)) {
           hidden.add(child);
         }
