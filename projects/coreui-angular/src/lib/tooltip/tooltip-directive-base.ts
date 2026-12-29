@@ -25,10 +25,10 @@ import {
 import { isPlatformServer } from '@angular/common';
 import { addAriaReferencedId, getAriaReferenceIds, removeAriaReferencedId } from '@angular/cdk/a11y';
 import { debounceTime, filter } from 'rxjs/operators';
-import { createPopper, Instance, Options } from '@popperjs/core';
+import { createPopper, Instance, Options, Placement } from '@popperjs/core';
 
 import { Triggers } from '../coreui.types';
-import { IListenersConfig, IntersectionService, ListenersService } from '../services';
+import { IListenersConfig, IntersectionService, ListenersService, RtlService } from '../services';
 import { ElementRefDirective } from '../shared';
 import { TooltipComponentBase } from './tooltip/tooltip-component-base';
 
@@ -44,6 +44,7 @@ export abstract class TooltipDirectiveBase implements OnDestroy, OnInit, AfterVi
   readonly #viewContainerRef = inject(ViewContainerRef);
   readonly #listenersService = inject(ListenersService);
   readonly #intersectionService = inject(IntersectionService);
+  readonly #rtlService = inject(RtlService);
   readonly #document = inject(DOCUMENT);
   readonly #isServer = isPlatformServer(inject(PLATFORM_ID));
   #timerId1: ReturnType<typeof setTimeout> | undefined;
@@ -70,10 +71,11 @@ export abstract class TooltipDirectiveBase implements OnDestroy, OnInit, AfterVi
   }));
 
   readonly #popperPlacement = computed(() => this.popperOptionsComputed().placement);
+  readonly #hasPlacementOption = computed(() => 'placement' in this.popperOptions());
 
   readonly #popperPlacementEffect = afterRenderEffect({
     write: () => {
-      const placement = this.#popperPlacement();
+      const placement = this.#mirroredPlacement();
       this.popperInstance?.setOptions({ placement });
     }
   });
@@ -264,8 +266,17 @@ export abstract class TooltipDirectiveBase implements OnDestroy, OnInit, AfterVi
 
   #createPopper(): void {
     this.popperInstance = createPopper(this.referenceRef().nativeElement, this.tooltip, {
-      ...untracked(() => this.popperOptionsComputed())
+      ...untracked(() => ({ ...this.popperOptionsComputed(), placement: this.#mirroredPlacement() }))
     });
+  }
+
+  // left and right are mirrored right to left, a placement passed in the popper options is used as given
+  #mirroredPlacement(): Placement {
+    const placement = this.#popperPlacement();
+    if (this.#hasPlacementOption() || !this.#rtlService.isRTL(untracked(this.referenceRef).nativeElement)) {
+      return placement;
+    }
+    return placement === 'left' ? 'right' : placement === 'right' ? 'left' : placement;
   }
 
   #scheduleReveal(): void {

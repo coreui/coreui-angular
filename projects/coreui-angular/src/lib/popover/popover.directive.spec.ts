@@ -620,6 +620,46 @@ describe('PopoverDirective', () => {
     expect(popover.getAttribute('data-popper-placement')).toBe('bottom');
   });
 
+  describe('in a right-to-left context', () => {
+    beforeEach(() => document.documentElement.setAttribute('dir', 'rtl'));
+    afterEach(() => document.documentElement.removeAttribute('dir'));
+
+    it.each([
+      ['left', 'right'],
+      ['right', 'left'],
+      ['top', 'top'],
+      ['bottom', 'bottom']
+    ] as const)('should show a %s placement on the %s', async (placement, expected) => {
+      createWithContent(inputBinding('cPopoverPlacement', () => placement));
+      const popover = await showPopover();
+      expect(popover.getAttribute('data-popper-placement')).toBe(expected);
+    });
+
+    it('should mirror a placement changed while shown', async () => {
+      const placement = signal<'left' | 'right'>('left');
+      createWithContent(inputBinding('cPopoverPlacement', placement));
+      const popover = await showPopover();
+
+      placement.set('right');
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+      expect(popover.getAttribute('data-popper-placement')).toBe('left');
+    });
+
+    it('should use a placement from the popper options as given', async () => {
+      createWithContent(inputBinding('cPopoverOptions', () => ({ placement: 'left' }) as Partial<Options>));
+      const popover = await showPopover();
+      expect(popover.getAttribute('data-popper-placement')).toBe('left');
+    });
+
+    it('should not mirror the placement of a left-to-right element', async () => {
+      createWithContent(inputBinding('cPopoverPlacement', () => 'left'));
+      fixture.nativeElement.setAttribute('dir', 'ltr');
+      const popover = await showPopover();
+      expect(popover.getAttribute('data-popper-placement')).toBe('left');
+    });
+  });
+
   it('should move Popper to a new reference element while shown', async () => {
     const first = document.createElement('span');
     const second = document.createElement('span');

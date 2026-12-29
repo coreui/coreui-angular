@@ -43,7 +43,7 @@ export class TooltipDirective extends TooltipDirectiveBase {
   );
 
   /**
-   * Placement of the tooltip. Popper.js modifiers may flip or alter it.
+   * Placement of the tooltip. Popper.js modifiers may flip or alter it. `left` and `right` are mirrored right to left.
    * @returns 'top' | 'bottom' | 'left' | 'right'
    * @default 'top'
    */
