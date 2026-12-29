@@ -2,6 +2,19 @@
 
 ---
 
+#### `5.7.49` for Angular 22.3.4
+
+- test(Icon): declare the directive where the spec template uses it
+- fix(Modal, Offcanvas, Sidebar): keep the CDK overlay container live while the page is inert (#406)
+- chore(dependencies): update to Angular cdk 22.3.5 (#407)
+  - `@angular/aria` to version 22.3.5
+  - `@angular/cdk` to version 22.3.5
+  - `angular-eslint` to version 22.9.0
+  - `chart.js` to version 4.6.4
+  - `typescript-eslint` to version 8.79.0
+
+---
+
 #### `5.7.48` for Angular 22.3.4
 
 - test(Carousel): stub the intended NG0956 when all items are replaced (#401)
