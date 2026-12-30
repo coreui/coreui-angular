@@ -622,6 +622,85 @@ describe('TooltipDirective', () => {
     expect(tooltip.getAttribute('data-popper-placement')).toBe('bottom');
   });
 
+  describe('in a right-to-left context', () => {
+    beforeEach(() => document.documentElement.setAttribute('dir', 'rtl'));
+    afterEach(() => document.documentElement.removeAttribute('dir'));
+
+    it.each([
+      ['left', 'right'],
+      ['right', 'left'],
+      ['top', 'top'],
+      ['bottom', 'bottom']
+    ] as const)('should show a %s placement on the %s', async (placement, expected) => {
+      createWithContent(inputBinding('cTooltipPlacement', () => placement));
+      const tooltip = await showTooltip();
+      expect(tooltip.getAttribute('data-popper-placement')).toBe(expected);
+    });
+
+    it('should mirror a placement changed while shown', async () => {
+      const placement = signal<'left' | 'right'>('left');
+      createWithContent(inputBinding('cTooltipPlacement', placement));
+      const tooltip = await showTooltip();
+
+      placement.set('right');
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+      expect(tooltip.getAttribute('data-popper-placement')).toBe('left');
+    });
+
+    it('should use a placement from the popper options as given', async () => {
+      createWithContent(inputBinding('cTooltipOptions', () => ({ placement: 'left' }) as Partial<Options>));
+      const tooltip = await showTooltip();
+      expect(tooltip.getAttribute('data-popper-placement')).toBe('left');
+    });
+
+    it('should mirror a placement when the popper options are undefined', async () => {
+      createWithContent(
+        inputBinding('cTooltipPlacement', () => 'left'),
+        inputBinding('cTooltipOptions', () => undefined)
+      );
+      const tooltip = await showTooltip();
+      expect(tooltip.getAttribute('data-popper-placement')).toBe('right');
+    });
+
+    it('should mirror the placement of a left-to-right element in a right-to-left parent', async () => {
+      createWithContent(inputBinding('cTooltipPlacement', () => 'left'));
+      fixture.nativeElement.setAttribute('dir', 'ltr');
+      const tooltip = await showTooltip();
+      expect(tooltip.getAttribute('data-popper-placement')).toBe('right');
+    });
+
+    describe('with a left-to-right parent', () => {
+      let parent: HTMLElement;
+
+      beforeEach(() => {
+        parent = document.createElement('div');
+        parent.setAttribute('dir', 'ltr');
+        document.body.append(parent);
+      });
+
+      afterEach(() => parent.remove());
+
+      it('should not mirror the placement on the trigger', async () => {
+        createWithContent(inputBinding('cTooltipPlacement', () => 'left'));
+        parent.append(fixture.nativeElement);
+        const tooltip = await showTooltip();
+        expect(tooltip.getAttribute('data-popper-placement')).toBe('left');
+      });
+
+      it('should not mirror the placement on the reference element', async () => {
+        const reference = document.createElement('span');
+        parent.append(reference);
+        createWithContent(
+          inputBinding('cTooltipPlacement', () => 'left'),
+          inputBinding('cTooltipRef', () => ({ elementRef: new ElementRef(reference) }) as ElementRefDirective)
+        );
+        const tooltip = await showTooltip();
+        expect(tooltip.getAttribute('data-popper-placement')).toBe('left');
+      });
+    });
+  });
+
   it('should move Popper to a new reference element while shown', async () => {
     const first = document.createElement('span');
     const second = document.createElement('span');

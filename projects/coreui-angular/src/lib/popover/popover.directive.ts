@@ -43,14 +43,14 @@ export class PopoverDirective extends TooltipDirectiveBase {
   );
 
   /**
-   * Placement of the popover. Popper.js modifiers may flip or alter it.
+   * Placement of the popover. Popper.js modifiers may flip or alter it. `left` and `right` are mirrored right to left.
    * @returns 'top' | 'bottom' | 'left' | 'right'
    * @default 'top'
    */
   readonly placement = input<'top' | 'bottom' | 'left' | 'right'>('top', { alias: 'cPopoverPlacement' });
 
   /**
-   * Popper options, taking precedence over `cPopoverPlacement`.
+   * Popper options, taking precedence over `cPopoverPlacement`. A `placement` set here is not mirrored in RTL.
    * @returns Partial<Options>
    */
   readonly popperOptions = input<Partial<Options>>({}, { alias: 'cPopoverOptions' });
