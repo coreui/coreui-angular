@@ -652,11 +652,50 @@ describe('PopoverDirective', () => {
       expect(popover.getAttribute('data-popper-placement')).toBe('left');
     });
 
-    it('should not mirror the placement of a left-to-right element', async () => {
+    it('should mirror a placement when the popper options are undefined', async () => {
+      createWithContent(
+        inputBinding('cPopoverPlacement', () => 'left'),
+        inputBinding('cPopoverOptions', () => undefined)
+      );
+      const popover = await showPopover();
+      expect(popover.getAttribute('data-popper-placement')).toBe('right');
+    });
+
+    it('should mirror the placement of a left-to-right element in a right-to-left parent', async () => {
       createWithContent(inputBinding('cPopoverPlacement', () => 'left'));
       fixture.nativeElement.setAttribute('dir', 'ltr');
       const popover = await showPopover();
-      expect(popover.getAttribute('data-popper-placement')).toBe('left');
+      expect(popover.getAttribute('data-popper-placement')).toBe('right');
+    });
+
+    describe('with a left-to-right parent', () => {
+      let parent: HTMLElement;
+
+      beforeEach(() => {
+        parent = document.createElement('div');
+        parent.setAttribute('dir', 'ltr');
+        document.body.append(parent);
+      });
+
+      afterEach(() => parent.remove());
+
+      it('should not mirror the placement on the trigger', async () => {
+        createWithContent(inputBinding('cPopoverPlacement', () => 'left'));
+        parent.append(fixture.nativeElement);
+        const popover = await showPopover();
+        expect(popover.getAttribute('data-popper-placement')).toBe('left');
+      });
+
+      it('should not mirror the placement on the reference element', async () => {
+        const reference = document.createElement('span');
+        parent.append(reference);
+        createWithContent(
+          inputBinding('cPopoverPlacement', () => 'left'),
+          inputBinding('cPopoverRef', () => ({ elementRef: new ElementRef(reference) }) as ElementRefDirective)
+        );
+        const popover = await showPopover();
+        expect(popover.getAttribute('data-popper-placement')).toBe('left');
+      });
     });
   });
 

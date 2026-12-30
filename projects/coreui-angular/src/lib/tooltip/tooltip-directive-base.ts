@@ -71,7 +71,7 @@ export abstract class TooltipDirectiveBase implements OnDestroy, OnInit, AfterVi
   }));
 
   readonly #popperPlacement = computed(() => this.popperOptionsComputed().placement);
-  readonly #hasPlacementOption = computed(() => 'placement' in this.popperOptions());
+  readonly #hasPlacementOption = computed(() => !!this.popperOptions()?.placement);
 
   readonly #popperPlacementEffect = afterRenderEffect({
     write: () => {
@@ -270,10 +270,10 @@ export abstract class TooltipDirectiveBase implements OnDestroy, OnInit, AfterVi
     });
   }
 
-  // left and right are mirrored right to left, a placement passed in the popper options is used as given
   #mirroredPlacement(): Placement {
     const placement = this.#popperPlacement();
-    if (this.#hasPlacementOption() || !this.#rtlService.isRTL(untracked(this.referenceRef).nativeElement)) {
+    const reference = untracked(this.referenceRef).nativeElement;
+    if (this.#hasPlacementOption() || !this.#rtlService.isRTL(reference.parentElement ?? reference)) {
       return placement;
     }
     return placement === 'left' ? 'right' : placement === 'right' ? 'left' : placement;

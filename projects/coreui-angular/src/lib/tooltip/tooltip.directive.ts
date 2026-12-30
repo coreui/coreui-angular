@@ -50,7 +50,7 @@ export class TooltipDirective extends TooltipDirectiveBase {
   readonly placement = input<'top' | 'bottom' | 'left' | 'right'>('top', { alias: 'cTooltipPlacement' });
 
   /**
-   * Popper options, taking precedence over `cTooltipPlacement`.
+   * Popper options, taking precedence over `cTooltipPlacement`. A `placement` set here is not mirrored in RTL.
    * @returns Partial<Options>
    */
   readonly popperOptions = input<Partial<Options>>({}, { alias: 'cTooltipOptions' });
