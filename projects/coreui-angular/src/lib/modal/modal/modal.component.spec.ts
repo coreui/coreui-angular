@@ -1,10 +1,12 @@
 /// <reference types="vitest/globals" />
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import {
+  afterEveryRender,
   Component,
   ComponentRef,
   DOCUMENT,
   ElementRef,
+  OnDestroy,
   PLATFORM_ID,
   signal,
   viewChild,
@@ -85,6 +87,53 @@ class PageComponent {
   onVisibleChange(visible: boolean, page: HTMLElement): void {
     this.changes.push([visible, covered(page)]);
   }
+}
+
+@Component({
+  selector: 'c-test-content',
+  template: '<button type="button">Content</button>'
+})
+class ContentComponent implements OnDestroy {
+  static readonly log: string[] = [];
+
+  constructor() {
+    ContentComponent.log.push('created');
+  }
+
+  ngOnDestroy(): void {
+    ContentComponent.log.push('destroyed');
+  }
+}
+
+@Component({
+  template: `
+    <button #opener type="button">Open</button>
+    @if (rendered()) {
+      <c-modal #modal [(visible)]="visible">
+        <input #kept />
+        @if (modal.mounted()) {
+          <c-test-content />
+          <c-modal #nested [(visible)]="nestedVisible">
+            @if (nested.mounted()) {
+              <p #nestedContent>Nested</p>
+            }
+          </c-modal>
+        }
+      </c-modal>
+    }
+  `,
+  imports: [ContentComponent, ModalComponent]
+})
+class UnmountingPageComponent {
+  readonly nestedVisible = signal(false);
+  readonly rendered = signal(true);
+  readonly visible = signal(false);
+  readonly content = viewChild(ContentComponent, { read: ElementRef });
+  readonly host = viewChild.required('modal', { read: ElementRef });
+  readonly kept = viewChild.required<ElementRef<HTMLInputElement>>('kept');
+  readonly modal = viewChild.required<ModalComponent>('modal');
+  readonly nestedContent = viewChild<ElementRef<HTMLElement>>('nestedContent');
+  readonly opener = viewChild.required<ElementRef<HTMLButtonElement>>('opener');
 }
 
 describe('ModalComponent', () => {
@@ -1312,6 +1361,222 @@ describe('ModalComponent', () => {
     });
   });
 
+  describe('mounted', () => {
+    let page: UnmountingPageComponent;
+    let pageFixture: ComponentFixture<UnmountingPageComponent>;
+
+    const settle = async () => {
+      pageFixture.detectChanges();
+      await vi.runAllTimersAsync();
+    };
+
+    const hold = () => {
+      const host = page.host().nativeElement as HTMLElement;
+      return holdTransitions(host, host.querySelector('.modal-dialog')!);
+    };
+
+    beforeEach(() => {
+      ContentComponent.log.length = 0;
+      pageFixture = TestBed.createComponent(UnmountingPageComponent);
+      page = pageFixture.componentInstance;
+    });
+
+    afterEach(async () => {
+      page.nestedVisible.set(false);
+      page.visible.set(false);
+      await settle();
+      pageFixture.destroy();
+    });
+
+    it('should not create the content before the modal opens', async () => {
+      await settle();
+      expect(page.modal().mounted()).toBe(false);
+      expect(page.content()).toBeUndefined();
+      expect(ContentComponent.log).toEqual([]);
+    });
+
+    it('should turn true with visible, before a render', async () => {
+      await settle();
+      page.modal().visible.set(true);
+      expect(page.modal().mounted()).toBe(true);
+    });
+
+    it('should create the content before the initial focus moves', async () => {
+      await settle();
+      const trap = pageFixture.debugElement.query(By.directive(CdkTrapFocus)).injector.get(CdkTrapFocus);
+      const initial = vi.spyOn(trap.focusTrap, 'focusInitialElement').mockImplementation(() => {
+        page.content()?.nativeElement.querySelector('button').focus();
+        return true;
+      });
+      page.visible.set(true);
+      await settle();
+      expect(initial).toHaveBeenCalledOnce();
+      expect(document.activeElement?.textContent).toBe('Content');
+    });
+
+    it('should create the content in the first render of a modal visible from the start', () => {
+      page.visible.set(true);
+      pageFixture.detectChanges();
+      expect(page.content()).toBeDefined();
+      expect(ContentComponent.log).toEqual(['created']);
+    });
+
+    it('should keep the content until the hide transitions of the host and the dialog end, then destroy it', async () => {
+      page.visible.set(true);
+      await settle();
+      const [endHost, endDialog] = hold();
+      page.visible.set(false);
+      await settle();
+      expect(page.modal().mounted()).toBe(true);
+
+      endHost();
+      await settle();
+      expect(page.content()).toBeDefined();
+      expect(ContentComponent.log).toEqual(['created']);
+
+      endDialog();
+      await settle();
+      expect(page.modal().mounted()).toBe(false);
+      expect(page.content()).toBeUndefined();
+      expect(ContentComponent.log).toEqual(['created', 'destroyed']);
+    });
+
+    it('should create new content on the next opening', async () => {
+      page.visible.set(true);
+      await settle();
+      page.visible.set(false);
+      await settle();
+      page.visible.set(true);
+      await settle();
+      expect(ContentComponent.log).toEqual(['created', 'destroyed', 'created']);
+    });
+
+    it('should keep the same content when reopened while hiding', async () => {
+      page.visible.set(true);
+      await settle();
+      const content = page.content()?.nativeElement;
+      const ends = hold();
+      page.visible.set(false);
+      await settle();
+      page.visible.set(true);
+      await settle();
+      ends.forEach((end) => end());
+      await settle();
+      expect(page.content()?.nativeElement).toBe(content);
+      expect(ContentComponent.log).toEqual(['created']);
+    });
+
+    it('should follow a nested modal on its own', async () => {
+      page.visible.set(true);
+      await settle();
+      expect(page.nestedContent()).toBeUndefined();
+
+      page.nestedVisible.set(true);
+      await settle();
+      expect(page.nestedContent()).toBeDefined();
+
+      page.nestedVisible.set(false);
+      await settle();
+      expect(page.nestedContent()).toBeUndefined();
+      expect(page.modal().mounted()).toBe(true);
+      expect(ContentComponent.log).toEqual(['created']);
+    });
+
+    it('should leave content outside the condition in place', async () => {
+      await settle();
+      const kept = page.kept().nativeElement;
+      kept.value = 'typed';
+      page.visible.set(true);
+      await settle();
+      page.visible.set(false);
+      await settle();
+      expect(page.kept().nativeElement).toBe(kept);
+      expect(kept.isConnected).toBe(true);
+      expect(kept.value).toBe('typed');
+    });
+
+    it('should return focus to the opener when the focused content is destroyed', async () => {
+      await settle();
+      page.opener().nativeElement.focus();
+      page.visible.set(true);
+      await settle();
+      page.content()?.nativeElement.querySelector('button').focus();
+      expect(document.activeElement?.textContent).toBe('Content');
+
+      page.visible.set(false);
+      await settle();
+      expect(page.content()).toBeUndefined();
+      expect(document.activeElement).toBe(page.opener().nativeElement);
+    });
+
+    it.each([
+      ['open', false],
+      ['hiding', true]
+    ])('should be false after the modal is destroyed while %s', async (_, hiding) => {
+      page.visible.set(true);
+      await settle();
+      const modal = page.modal();
+      const ends = hold();
+      page.visible.set(!hiding);
+      await settle();
+      expect(modal.mounted()).toBe(true);
+
+      page.rendered.set(false);
+      await settle();
+      expect(modal.mounted()).toBe(false);
+      ends.forEach((end) => end());
+    });
+
+    it('should not render again after hiding when no template reads it', async () => {
+      const dialog = element.querySelector('.modal-dialog')!;
+      component.visible.set(true);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+      const ends = holdTransitions(element, dialog);
+      component.visible.set(false);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+      const rendered = vi.fn();
+      afterEveryRender(rendered, { injector: fixture.debugElement.injector });
+      await vi.runAllTimersAsync();
+      expect(rendered).toHaveBeenCalled();
+      rendered.mockClear();
+
+      ends.forEach((end) => end());
+      await vi.runAllTimersAsync();
+      expect(element.style.display).toBe('none');
+      expect(rendered).not.toHaveBeenCalled();
+    });
+
+    it('should forget the pressed element of the content once hidden', async () => {
+      page.visible.set(true);
+      await settle();
+      const content = page.content()!.nativeElement as HTMLElement;
+      content.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      expect(page.modal()['mouseDownTarget'] === content).toBe(true);
+
+      page.visible.set(false);
+      await settle();
+      expect(page.modal()['mouseDownTarget'] === null).toBe(true);
+    });
+
+    it('should not take a click after reopening for the end of an earlier press', async () => {
+      page.visible.set(true);
+      await settle();
+      const host = page.host().nativeElement as HTMLElement;
+      host.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      host.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await settle();
+      expect(page.visible()).toBe(false);
+
+      page.visible.set(true);
+      await settle();
+      host.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await settle();
+      expect(page.visible()).toBe(true);
+    });
+  });
+
   describe('with portal', () => {
     let container: HTMLDivElement;
     let originalParent: HTMLElement | null;
@@ -1493,5 +1758,19 @@ describe('ModalComponent on the server', () => {
     fixture.detectChanges();
     expect(document.body.style.overflow).toBe('');
     expect(document.body.classList.contains('modal-open')).toBe(false);
+  });
+
+  it('should render the content of an open modal and destroy it as the modal closes', () => {
+    ContentComponent.log.length = 0;
+    const pageFixture = TestBed.createComponent(UnmountingPageComponent);
+    const page = pageFixture.componentInstance;
+    page.visible.set(true);
+    pageFixture.detectChanges();
+    expect(page.content()).toBeDefined();
+
+    page.visible.set(false);
+    pageFixture.detectChanges();
+    expect(page.content()).toBeUndefined();
+    expect(ContentComponent.log).toEqual(['created', 'destroyed']);
   });
 });
