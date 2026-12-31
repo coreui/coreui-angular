@@ -552,7 +552,7 @@ describe('CarouselComponent with items', () => {
     await cycles();
     await hover('mouseenter');
     await stays();
-    service.state = { activeItemIndex: 1 };
+    service.state = { activeItemIndex: service.direction('next') };
     await cycles();
     await hover('mouseleave');
     await cycles();
@@ -567,7 +567,7 @@ describe('CarouselComponent with items', () => {
     });
     await focusInside('focusin');
     await stays();
-    service.state = { activeItemIndex: 1 };
+    service.state = { activeItemIndex: service.direction('next') };
     await cycles();
     expect(carousel.querySelector('c-carousel-inner')?.getAttribute('aria-live')).toBe('polite');
     await hover('mouseenter');
@@ -671,11 +671,9 @@ describe('CarouselComponent with items', () => {
   });
 
   it('should keep the keyboard focus pause on a press that does not move the focus', async () => {
-    await render((host) => {
-      host.interval.set(20);
-      host.pause.set(['hover', 'focusin']);
-    });
+    await render((host) => host.pause.set(['hover', 'focusin']));
     await focusInside('focusin');
+    await changeInterval(20);
     await stays();
     const press = (target: HTMLElement, detail: number) => {
       const init = { bubbles: true, cancelable: true, detail, pointerId: 1, pointerType: 'mouse' };
@@ -746,7 +744,7 @@ describe('CarouselComponent with items', () => {
     await render((host) => host.interval.set(20));
     await hover('mouseenter');
     await stays();
-    service.state = { activeItemIndex: 1 };
+    service.state = { activeItemIndex: service.direction('next') };
     await cycles();
 
     await render((host) => {
@@ -755,7 +753,7 @@ describe('CarouselComponent with items', () => {
     });
     await focusInside('focusin');
     await stays();
-    service.state = { activeItemIndex: 1 };
+    service.state = { activeItemIndex: service.direction('next') };
     await cycles();
   });
 
