@@ -433,8 +433,24 @@ export class DropdownComponent implements OnDestroy, OnInit {
         }
       });
     }
+    const clicksSinceOpening = new WeakSet<Event>();
+    this.#ngZone.runOutsideAngular(() => {
+      this.listeners.push(
+        this.#renderer.listen(
+          this.#document,
+          'click',
+          (event: MouseEvent) => {
+            clicksSinceOpening.add(event);
+          },
+          { capture: true }
+        )
+      );
+    });
     this.listeners.push(
       this.#renderer.listen(this.#document, 'click', (event: MouseEvent) => {
+        if (!clicksSinceOpening.has(event)) {
+          return;
+        }
         const part = this.#eventPart(event);
         if (part === 'toggler' || (part === 'menu' && this.#isFormInteraction(event))) {
           return;

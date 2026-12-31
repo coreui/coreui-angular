@@ -932,6 +932,153 @@ describe('DropdownToggleDirective outside the dropdown', () => {
 
 @Component({
   template: `
+    <button (click)="visible.set(!visible())" id="page">Page</button>
+    <button id="outside">Outside</button>
+    <c-dropdown [autoClose]="autoClose()" [(visible)]="visible" (visibleChange)="emitted.push($event)">
+      <button cDropdownToggle>Toggle</button>
+      <div cDropdownMenu>
+        <button (click)="otherVisible.set(true)" id="other">Other</button>
+      </div>
+    </c-dropdown>
+    <c-dropdown [(visible)]="otherVisible">
+      <button cDropdownToggle>Other</button>
+      <ul cDropdownMenu></ul>
+    </c-dropdown>
+  `,
+  imports: [DropdownToggleDirective, DropdownComponent, DropdownMenuDirective]
+})
+class PageButtonComponent {
+  readonly autoClose = signal<boolean | 'inside' | 'outside'>(true);
+  readonly visible = signal(false);
+  readonly otherVisible = signal(false);
+  readonly emitted: boolean[] = [];
+}
+
+describe('DropdownComponent opened by a page button when change detection runs before the click reaches document', () => {
+  let fixture: ComponentFixture<PageButtonComponent>;
+  let component: PageButtonComponent;
+
+  const element = (id: string): HTMLElement => fixture.nativeElement.querySelector(`#${id}`);
+
+  const click = async (id: string) => {
+    element(id).click();
+    await fixture.whenStable();
+  };
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(PageButtonComponent);
+    component = fixture.componentInstance;
+    fixture.nativeElement.addEventListener('click', () => fixture.detectChanges());
+    await fixture.whenStable();
+  });
+
+  for (const autoClose of [true, 'outside', 'inside', false] as const) {
+    it(`should stay open on the click that opened it with autoClose ${autoClose}`, async () => {
+      component.autoClose.set(autoClose);
+      await fixture.whenStable();
+      component.emitted.length = 0;
+      await click('page');
+      expect(component.visible()).toBe(true);
+      expect(component.emitted).toEqual([true]);
+    });
+  }
+
+  it('should close on the next click on the page button or outside', async () => {
+    for (const autoClose of [true, 'outside'] as const) {
+      component.autoClose.set(autoClose);
+      for (const id of ['page', 'outside']) {
+        await click('page');
+        expect(component.visible()).toBe(true);
+        await click(id);
+        expect(component.visible()).toBe(false);
+      }
+    }
+  });
+
+  it('should close on a click outside in the same task as the opening click', async () => {
+    element('page').click();
+    expect(component.visible()).toBe(true);
+    element('outside').click();
+    await fixture.whenStable();
+    expect(component.visible()).toBe(false);
+  });
+
+  describe('with another click dispatched and stopped during the click', () => {
+    const clickDuring = (id: string) => {
+      const stopped = document.createElement('button');
+      stopped.addEventListener('click', (event) => event.stopPropagation());
+      element(id).append(stopped);
+      element(id).addEventListener(
+        'click',
+        () => {
+          fixture.detectChanges();
+          stopped.click();
+        },
+        { once: true }
+      );
+    };
+
+    it('should stay open on the click that opened it', async () => {
+      clickDuring('page');
+      await click('page');
+      expect(component.visible()).toBe(true);
+    });
+
+    it('should close on a click outside', async () => {
+      clickDuring('outside');
+      await click('page');
+      expect(component.visible()).toBe(true);
+      await click('outside');
+      expect(component.visible()).toBe(false);
+    });
+  });
+
+  it('should stay open when one click closes and reopens it', async () => {
+    await click('page');
+    component.emitted.length = 0;
+    element('page').addEventListener('click', () => {
+      fixture.detectChanges();
+      component.visible.set(true);
+    });
+    await click('page');
+    expect(component.emitted).toEqual([false, true]);
+    expect(component.visible()).toBe(true);
+  });
+
+  it('should stay open when a button in the menu of another dropdown opens it', async () => {
+    for (const autoClose of [true, 'outside'] as const) {
+      component.autoClose.set(autoClose);
+      component.otherVisible.set(false);
+      await fixture.whenStable();
+      await click('page');
+      await click('other');
+      expect(component.otherVisible()).toBe(true);
+      expect(component.visible()).toBe(autoClose === 'outside');
+    }
+  });
+
+  it('should remove its click listeners from document on close and on destroy', async () => {
+    const added = vi.spyOn(document, 'addEventListener');
+    const removed = vi.spyOn(document, 'removeEventListener');
+    const left = () =>
+      added.mock.calls.filter(
+        ([type, listener, options]) =>
+          type === 'click' &&
+          !removed.mock.calls.some((call) => call[0] === type && call[1] === listener && call[2] === options)
+      ).length;
+    await click('page');
+    expect(left()).toBeGreaterThan(0);
+    await click('page');
+    expect(left()).toBe(0);
+    await click('page');
+    expect(left()).toBeGreaterThan(0);
+    fixture.destroy();
+    expect(left()).toBe(0);
+  });
+});
+
+@Component({
+  template: `
     <c-dropdown [(visible)]="visible">
       <div cDropdownToggle id="group">
         <span tabindex="-1" id="icon"></span>
