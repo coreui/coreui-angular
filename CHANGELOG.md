@@ -2,6 +2,18 @@
 
 ---
 
+#### `5.7.50` for Angular 22.3.4
+
+- test(Carousel): make the pause specs independent of the active slide (#410)
+- fix(Dropdown): keep the menu open on the page click that opened it (#412)
+- feat(Modal): add mounted, to destroy the content of a closed modal (#411)
+- change(Tooltip, Popover): mirror `left` and `right` in RTL; for a physical side set `placement` in `cTooltipOptions` or `cPopoverOptions` (#409)
+- chore(dependencies): update to Angular cdk 22.3.6 (#413)
+  - `@angular/aria` to version 22.3.6
+  - `@angular/cdk` to version 22.3.6
+
+---
+
 #### `5.7.49` for Angular 22.3.4
 
 - test(Icon): declare the directive where the spec template uses it
