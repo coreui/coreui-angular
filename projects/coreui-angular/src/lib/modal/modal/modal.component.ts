@@ -173,6 +173,14 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
 
   readonly visible = linkedSignal(this.visibleInput);
 
+  /**
+   * `true` from opening until the hide transition ends. Read-only.
+   * Put content in `@if (modal.mounted())` to create it on open and destroy it once hidden.
+   * @returns boolean
+   * @since 5.7.50
+   */
+  readonly mounted = computed(() => this.visible() || !this.#hidden());
+
   protected readonly domPortal = new DomPortal(this.#hostElement.nativeElement);
   protected domPortalOutlet!: DomPortalOutlet;
 
@@ -254,7 +262,7 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
 
   readonly #hideEffect = afterRenderEffect({
     read: (onCleanup) => {
-      if (this.visible() || this.#hidden) {
+      if (this.visible() || untracked(this.#hidden)) {
         return;
       }
       let cancelled = false;
@@ -271,7 +279,7 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
   });
 
   #activeBackdrop!: any;
-  #hidden = true;
+  readonly #hidden = signal(true);
 
   // private inBoundingClientRect!: boolean;
 
@@ -299,9 +307,9 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
 
   animateStart() {
     if (this.visible()) {
-      this.#hidden = false;
+      this.#hidden.set(false);
       this.#renderer.setStyle(this.#hostElement.nativeElement, 'display', 'block');
-    } else if (!this.#hidden && !isPlatformBrowser(this.#platformId)) {
+    } else if (!this.#hidden() && !isPlatformBrowser(this.#platformId)) {
       this.#completeHide();
     }
     setTimeout(() => {
@@ -310,7 +318,8 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   #completeHide(): void {
-    this.#hidden = true;
+    this.#hidden.set(true);
+    this.mouseDownTarget = null;
     this.domPortalCleanup();
     this.#renderer.setStyle(this.#hostElement.nativeElement, 'display', 'none');
     this.#releaseBody();
@@ -372,6 +381,7 @@ export class ModalComponent implements OnInit, OnDestroy, AfterViewInit {
     }
     this.#modalService.toggle({ show: false, modal: this });
     this.#afterViewInit.set(false);
+    this.#hidden.set(true);
     this.setBackdrop(false);
     this.domPortalCleanup();
     this.#releaseBody();
